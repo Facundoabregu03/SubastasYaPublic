@@ -1,0 +1,149 @@
+﻿@page "/register"
+@rendermode InteractiveServer
+@layout MainLayout
+@using Components.Layout
+@using SubastasYa.Models.User
+@using System.Globalization;
+
+@inject NavigationManager NavigationManager
+@inject UserService UserService
+@inject ISnackbar Snackbar
+
+
+<div class="d-flex justify-center align-center" style="min-height: 80vh;">
+
+<MudContainer MaxWidth="MaxWidth.Medium" Class="mt-10">
+    <MudPaper Class="pa-6 rounded-lg" Elevation="25">
+        <MudIcon Icon="@Icons.Material.TwoTone.Gavel"
+                 Color="Color.Primary"
+                 Size="Size.Large"
+                 Class="mx-auto d-block mb-2" />
+            <MudText Typo="Typo.h4" Color="Color.Primary" Class="text-center mb-6">Subastas <strong>Ya</strong></MudText>
+        <MudText Typo="Typo.h6" Class="text-center mb-6">Registro de Usuario</MudText>
+        <MudGrid>
+            <MudItem xs="12" sm="6">
+                <MudTextField @bind-Value="document" Label="Dni" Variant="Variant.Outlined"
+                              FullWidth="true" Margin="Margin.Dense" Required="true"
+                              HelperText="Por favor, ingresa tu numero de documento." />
+
+            </MudItem>
+            <MudItem xs="12" sm="6">
+                <MudTextField @bind-Value="username" Label="Nombre de usuario" Variant="Variant.Outlined"
+                              FullWidth="true" Margin="Margin.Dense" Required="true"
+                              HelperText="Por favor, ingresa tu nombre de usuario." />
+
+            </MudItem>
+            <MudItem xs="12" sm="6">
+                <MudTextField @bind-Value="name" Label="Nombre" Variant="Variant.Outlined"
+                              FullWidth="true" Margin="Margin.Dense" Required="true"
+                              HelperText="Por favor, ingresa tu nombre." />
+
+            </MudItem>
+            <MudItem xs="12" sm="6">
+                <MudTextField @bind-Value="lastName" Label="Apellido" Variant="Variant.Outlined"
+                              FullWidth="true" Margin="Margin.Dense" Required="true"
+                              HelperText="Por favor, ingresa tu apellido." />
+
+            </MudItem>
+       
+
+            <MudItem xs="12" sm="12">
+
+        <MudTextField @bind-Value="email" Label="Correo Electrónico" Variant="Variant.Outlined"
+                      FullWidth="true" Margin="Margin.Dense" InputType="InputType.Email"
+                      Required="true" HelperText="Por favor, ingresa un correo válido."
+                      Class="mt-4" />
+            </MudItem>
+
+            <MudItem xs="12" sm="6">
+
+        <MudTextField @bind-Value="password" Label="Contraseña" Variant="Variant.Outlined"
+                      FullWidth="true" Margin="Margin.Dense" InputType="@PasswordInput"
+                      Required="true" HelperText="Por favor, ingresa una contraseña segura."
+                      Class="mt-4" Adornment="Adornment.End" AdornmentIcon="@PasswordInputIcon"
+                                  OnAdornmentClick="ButtonTestClick" AdornmentAriaLabel="Show Password" />
+            </MudItem>
+            <MudItem xs="12" sm="6">
+                       <MudTextField @bind-Value="passwordConfirm" Label="Confirmar contraseña" Variant="Variant.Outlined"
+                      FullWidth="true" Margin="Margin.Dense" InputType="@PasswordInputConfirm"
+                      Required="true" HelperText="Por favor, ingresa la misma contraseña."
+                      Class="mt-4" Adornment="Adornment.End" AdornmentIcon="@PasswordInputIconConfirm"
+                                  OnAdornmentClick="ButtonTestClick" AdornmentAriaLabel="Show Password" />
+            </MudItem>
+        </MudGrid>
+                    
+
+        <MudButton Variant="Variant.Filled" Color="Color.Primary" Class="mt-6 w-100"
+                       OnClick="CreateUser">Registrar</MudButton>
+
+        <MudText Class="text-center mt-4">
+            ¿Ya tienes cuenta? <MudLink Href="/login" Color="Color.Primary">Inicia sesión aquí</MudLink>
+        </MudText>
+    </MudPaper>
+</MudContainer>
+</div>
+@code {
+    private string document = string.Empty;
+    private string name = string.Empty;
+    private string lastName = string.Empty;
+    private string email = string.Empty;
+    private string username = string.Empty;
+    private string password = string.Empty;
+    private string passwordConfirm = string.Empty;
+
+    private bool isShow = false;
+    private InputType PasswordInput=InputType.Password;
+    private string PasswordInputIcon = Icons.Material.TwoTone.VisibilityOff;
+    private InputType PasswordInputConfirm = InputType.Password;
+    private string PasswordInputIconConfirm = Icons.Material.TwoTone.VisibilityOff;
+
+
+    private void ButtonTestClick()
+    {
+        if (isShow)
+        {
+            isShow = false;
+            PasswordInputIcon = Icons.Material.TwoTone.VisibilityOff;
+            PasswordInput = InputType.Password;
+            PasswordInputIconConfirm = Icons.Material.TwoTone.VisibilityOff;
+            PasswordInputConfirm= InputType.Password;
+        }
+        else
+        {
+            isShow = true;
+            PasswordInputIcon = Icons.Material.Filled.Visibility;
+            PasswordInput = InputType.Text;
+            PasswordInputIconConfirm = Icons.Material.TwoTone.Visibility;
+            PasswordInputConfirm= InputType.Text;
+        }
+    }
+
+    private async Task CreateUser()
+    {
+        if (password != passwordConfirm)
+        {
+            Snackbar.Add($"Las contraseñas no coinciden", Severity.Warning);
+            return;
+        }
+
+        try
+        {
+            var newUser = new CreateUserRequest
+            {
+                Document= document,
+                Name= name,
+                LastName = lastName,
+                Username = username,
+                Email = email,
+                Password= password
+            };
+            var result = await UserService.AddAsync(newUser);
+            Snackbar.Add($"Usuario creado con exito", Severity.Success);
+            NavigationManager.NavigateTo("/login");
+        }
+        catch (Exception ex)
+        {
+            Snackbar.Add($"Surgio un error a la hora de registrar el usuario: {ex.Message}", Severity.Error);
+        }
+    }
+}

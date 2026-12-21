@@ -1,0 +1,9 @@
+.mud-nav-link:hover,
+.mud-nav-link.mud-selected {
+    background-color: #CE93D8 !important;
+    color: #000 !important;
+}
+
+.mud-nav-link.mud-selected {
+    border-left: 4px solid #FF6B35;
+}

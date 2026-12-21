@@ -1,0 +1,139 @@
+﻿@page "/login"
+@rendermode InteractiveServer
+@using Components.Layout
+@layout MainLayout
+
+<div class="d-flex justify-center align-center" style="min-height: 80vh;">
+
+    <MudPaper Class="pa-8 rounded-lg"
+              Elevation="25"
+              Style="width:100%; max-width:450px;">
+
+        <div class="text-center">
+
+            <MudIcon Icon="@Icons.Material.TwoTone.Gavel"
+                     Color="Color.Primary"
+                     Size="Size.Large"
+                     Class="mb-2" />
+
+            <MudText Typo="Typo.h4"
+                     Color="Color.Primary"
+                     Class="mb-2">
+                Subastas <strong>Ya</strong>
+            </MudText>
+
+            <MudText Typo="Typo.h6"
+                     Class="mb-6">
+                Iniciar Sesión
+            </MudText>
+
+        </div>
+
+
+        <form method="post" action="/auth/login">
+
+            <MudTextField T="string"
+                          Name="identifier"
+                          Label="Usuario, correo o teléfono"
+                          Placeholder="Ingrese su identificador"
+                          Variant="Variant.Outlined"
+                          FullWidth="true"
+                          Margin="Margin.Dense"
+                          Required="true"
+                          InputType="InputType.Text"
+                          Adornment="Adornment.End"
+                          AdornmentIcon="@Icons.Material.TwoTone.Person"
+                          Class="mb-4" />
+            <MudTextField T="string"
+                          Name="password"
+                          Label="Contraseña"
+                          Placeholder="Ingrese su contraseña"
+                          Variant="Variant.Outlined"
+                          FullWidth="true"
+                          Margin="Margin.Dense"
+                          Required="true"
+                          InputType="@(showPassword? InputType.Text : InputType.Password)"
+                          Adornment="Adornment.End"
+                          AdornmentIcon="@(showPassword ? Icons.Material.TwoTone.Visibility:Icons.Material.TwoTone.VisibilityOff)"
+                          OnAdornmentClick="TogglePassword" AdornmentAriaLabel="Show Password"
+                          Class="mb-4" />
+            <div class="d-flex justify-end mb-4">
+
+                <MudLink Href="/recuperar-contraseña"
+                         Color="Color.Primary">
+                    ¿Olvidaste tu contraseña?
+                </MudLink>
+
+            </div>
+
+
+            @if (thereIsError)
+            {
+                <MudAlert Severity="Severity.Error"
+                          Variant="Variant.Filled"
+                          Class="mb-4">
+
+                    @error
+
+                </MudAlert>
+            }
+
+
+            <MudButton ButtonType="ButtonType.Submit"
+                       Variant="Variant.Filled"
+                       Color="Color.Primary"
+                       FullWidth="true"
+                       Size="Size.Large">
+
+                Ingresar
+
+            </MudButton>
+
+        </form>
+
+
+        <MudText Class="text-center mt-5">
+
+            ¿Todavía no tenés cuenta?
+
+            <MudLink Href="/register"
+                     Color="Color.Primary">
+
+                Registrarse
+
+            </MudLink>
+
+        </MudText>
+
+    </MudPaper>
+
+</div>
+
+
+@code {
+
+    [SupplyParameterFromQuery(Name = "error")]
+    private string? Error { get; set; }
+    private bool showPassword;
+    private void TogglePassword() => showPassword = !showPassword;
+
+
+    private string? error => Error switch
+    {
+        "CredencialesInvalidas" =>
+            "El email o la contraseña son incorrectos",
+
+        "ErrorAutenticacion" =>
+            "Ocurrió un error al autenticar",
+
+        "TokenInvalido" =>
+            "El token recibido no es válido",
+        "EmailNoConfirmado" =>
+            "Es necesario confirmar el mail para continuar",
+
+        _ => null
+    };
+
+    private bool thereIsError => error is not null;
+
+}

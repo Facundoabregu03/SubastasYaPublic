@@ -1,0 +1,38 @@
+﻿<div class="auction-card-lg">
+
+    <div class="auction-media-lg">
+        <img src="@Image" alt="@Title" />
+        <span class="auction-badge-lg">@Status</span>
+        <div class="auction-media-lg-overlay"></div>
+    </div>
+
+    <div class="auction-content-lg">
+        <h2 class="auction-title-lg">@Title</h2>
+        <p class="auction-desc-lg">@Description</p>
+
+        <div class="auction-bottom-lg">
+            <div>
+                <span class="auction-price-label-lg">Precio actual</span>
+                <span class="auction-price-value-lg">$ @CurrentPrice.ToString("N0")</span>
+            </div>
+            <div class="auction-timer-lg">
+                <MudIcon Icon="@Icons.Material.Filled.Timer" Size="Size.Large" Color="Color.Error" />
+                @ReamainingTime
+            </div>
+        </div>
+
+        <button class="auction-btn-lg" @onclick="ViewAuction">Empezar a pujar</button>
+    </div>
+
+</div>
+
+@code {
+    [Parameter] public string Image { get; set; } = "";
+    [Parameter] public string Title { get; set; } = "";
+    [Parameter] public string Description { get; set; } = "";
+    [Parameter] public string Status { get; set; } = "";
+    [Parameter] public decimal CurrentPrice { get; set; }
+    [Parameter] public string ReamainingTime { get; set; } = "";
+
+    [Parameter] public EventCallback ViewAuction { get; set; }
+}

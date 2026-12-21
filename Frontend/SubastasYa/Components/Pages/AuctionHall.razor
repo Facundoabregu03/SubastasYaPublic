@@ -1,0 +1,456 @@
+﻿@page "/sala-subasta/{id:int}"
+@using Microsoft.AspNetCore.Authorization
+@using SubastasYa.Models.Auction
+@using SubastasYa.Models.Bid
+@using Microsoft.AspNetCore.SignalR.Client
+@inject AuctionHubService AuctionHubService
+@inject BidService BidService
+@inject AuctionService AuctionService
+@attribute [Authorize]
+
+<div class="auction-page">
+     @if (auctionDto is null)
+    {
+        <div class="auction-loading">
+            <div class="spinner-border text-info" role="status"></div>
+            <p>Cargando subasta...</p>
+        </div>
+    }
+    else
+    {
+    <section class="auction-header">
+        <div>
+                <MudText Class="auction-category">Categoria: <strong>@auctionDto.Category </strong></MudText>
+
+            <MudText Typo="Typo.h2" Color="Color.Primary"><strong>@auctionDto.Title</strong></MudText>
+
+            <div class="auction-status">
+                <span class="status-dot"></span>
+
+                    <MudText Color="@ColorSelecter.ColorByStatus(auctionDto.Status)">Estado: <strong>@auctionDto.Status</strong></MudText>
+
+            </div>
+        </div>
+        <div class="auction-id">
+            <MudText>SUBASTA #@auctionDto.Id</MudText>
+        </div>
+     </section>
+      <div class="auction-grid">
+            <div class="auction-main">
+
+                <section class="current-bid-card">
+
+                    <div class="card-label">
+                    <MudText>Precio Actual: </MudText>
+                </div>
+
+                    <div class="current-price">
+                        <MudText Typo="Typo.h4" Color="Color.Primary"> <strong>@FormatHelper.FormatCurrency(GetMinimumBid())</strong></MudText>
+                    </div>
+                    
+            @if (_bids.Count > 0)
+            {
+                <div class="current-bid-user">
+                        <MudText>Ultima oferta de: <strong>@_bids.First().Username</strong></MudText>
+                            
+                </div>
+            }
+            else
+            {
+            <div class="current-bid-user">
+                No Hay ofertas 
+            </div>
+            }
+            </section>
+                        <section class="bid-card">
+
+                    <div class="bid-card-header">
+                        <div>
+                        <MudText Typo="Typo.h4">Hacer una nueva puja</MudText>
+                        <MudText>Ingresa el monto que quieras ofertar</MudText>
+                    </div>
+
+                        <div class="bid-icon">
+                        <MudIcon Icon="@Icons.Material.TwoTone.AttachMoney" Color="Color.Primary" Size="Size.Large"></MudIcon>
+                        </div>
+                    </div>
+                     <EditForm Model="_bidForm" OnValidSubmit="CreateBidAsync">
+                           <div class="minimum-bid">
+                            <MudText>Oferta Minima: <strong>@FormatHelper.FormatCurrency(GetMinimumBid())</strong></MudText>
+                    </div>
+
+                        <MudTextField T="decimal" Adornment=Adornment.Start AdornmentIcon="@Icons.Material.TwoTone.AttachMoney" Variant="Variant.Outlined" @bind-Value="_bidForm.Amount"></MudTextField>
+                    @if (!string.IsNullOrEmpty(_errorBi))
+                    {
+                        <div class="bid-error">
+                            @_errorBi
+                        </div>
+                    }
+                    @if (!string.IsNullOrEmpty(_messageBid))
+                    {
+                        <div class="bid-success">
+                            @_messageBid
+                        </div>
+                    }                        
+                    <button type="submit"class="bid-button" disabled="@(_createBid|| AuctionHubService.ConnectionState != HubConnectionState.Connected)">
+                    @if(_createBid)
+                    {
+                        <span class="spinner-border spinner-border-sm me-2"></span>
+                        <span>Enviando oferta...</span>
+                    }
+                    else
+                    {
+                        <span>Realizar oferta</span>
+                        <span class="bid-arrow">→</span>
+                    }
+                    </button> 
+
+                </EditForm>
+                        </section>
+                         <section class="history-card">
+
+                    <div class="history-header">
+
+                        <div>
+                        <MudText Typo="Typo.h5">Historial de pujas</MudText>
+                        <MudText>Pujas recibidas en tiempo real</MudText>
+
+                        </div>
+
+                        <span class="bid-count">
+                            @_bids.Count
+                        </span>
+
+                    </div>
+                @if (_bids.Count == 0)
+                {
+                    <div class="empty-bids">
+                        <MudText Typo="Typo.h5">No se encontraron pujas realizadas hasta el momento</MudText>
+                        <MudText>No hay pujas registradas, se el primero en pujar</MudText>
+                    </div>
+                }
+                else
+                {
+                        <div class="bid-list">
+                            @foreach (var bid in _bids)
+                            {
+                                <div class="bid-row">
+                                    <div class="bid-user">
+                                        <div class="user-avatar">
+                                            @GetInitial(bid.Username)
+                                        </div>
+
+                                        <div>
+                                            <strong>@bid.Username</strong>
+                                            <small>
+                                                @FormatHelper.FormatDate(bid.BidDate)
+                                            </small>
+                                        </div>
+                                    </div>
+
+                                    <div class="bid-amount">
+                                        <strong>
+                                            @FormatHelper.FormatCurrency(bid.CurrentPrice)
+                                        </strong>
+
+                                        @if (bid.Sniping)
+                                        {
+                                            <span class="sniping-badge">SNIPING</span>
+                                        }
+                                    </div>
+                                </div>
+                            }
+                        </div>
+                }
+            </section>
+                    </div>
+                     <aside class="auction-sidebar">
+                         <section class="connection-card">
+                    <div class="connection-title">
+                        <span class="connection-indicator @GetConnectionIndicatorClass()"></span>
+                        <MudText><strong>Tiempo real</strong></MudText>
+                    </div>
+                    <MudText>
+                        @GetConnectionMessage()
+                    </MudText>
+                    </section>
+                    <section class="info-card">
+
+                <MudText Typo="Typo.h5">Informacion</MudText>
+
+                    <div class="info-row">
+                        <MudText>Categoría</MudText>
+                    <MudText><strong>@auctionDto.Category</strong></MudText>
+                    </div>
+
+                    <div class="info-row">
+                    <MudText>Estado</MudText> 
+                    <MudText><strong>@auctionDto.Status</strong></MudText>
+                    </div>
+
+                    <div class="info-row">
+                    <MudText>Id</MudText>
+                    <MudText><strong>@auctionDto.Id</strong></MudText>
+                    </div>
+                    <div class="info-row">
+                        <MudText>Monto inicial</MudText>
+                        <MudText><strong>@auctionDto.BasePrice</strong></MudText>
+                    </div>
+                    <div class="info-row">
+                        <MudText>Incremento minimo</MudText>
+                        <MudText><strong>@auctionDto.MinimumIncrement</strong></MudText>
+                    </div>
+                    </section>
+                <section class="realtime-card">
+                    <div class="realtime-content">
+                        <div class="realtime-icon">
+                            <MudIcon Icon="@Icons.Material.Filled.Bolt"
+                                     Color="Color.Primary"
+                                     Size="Size.Large" />
+                        </div>
+
+                        <div class="realtime-info">
+                            <MudText Typo="Typo.subtitle1">
+                                <strong>Subasta en vivo</strong>
+                            </MudText>
+
+                            <MudText Typo="Typo.body2">
+                                Las nuevas ofertas aparecen automáticamente,
+                                sin recargar la página.
+                            </MudText>
+                        </div>
+                    </div>
+                </section>
+                    </aside>
+</div>
+}
+</div>
+@implements IAsyncDisposable
+@code {
+    [Parameter]
+    public int id { get; set;}
+    private string _connectionState="desconectado";
+    private string _message;
+    private readonly List<CreateBidNotify> _bids = new List<CreateBidNotify>();
+    private string _messageBid;
+    private string _errorBi;
+    private bool _createBid;
+    private AuctionDto? auctionDto;
+    private BidFormModel _bidForm = new();
+    private int? _joinedAuction;
+
+    protected override void OnInitialized()
+    {
+        AuctionHubService.CreateBidNotify += HandleNewBid;
+        AuctionHubService.AuctionFinishNotify += HandleAuctionFinish;
+        AuctionHubService.ConnectionStateChanged += HandleConnectionStateChanged;
+
+        HandleConnectionStateChanged(AuctionHubService.ConnectionState);
+    }
+    protected override async Task OnParametersSetAsync()
+    {
+        if(_joinedAuction.HasValue && _joinedAuction!= id)
+        {
+            await AuctionHubService.ExitAuctionAsync(_joinedAuction.Value);
+            _joinedAuction=null;
+        }
+
+        _bids.Clear();
+        auctionDto=null;
+        await GetAuctionById(id);
+        await GetBidsByAuctionId(id);
+        try
+        {
+            await AuctionHubService.ConnectAsync();
+            if(AuctionHubService.ConnectionState == HubConnectionState.Connected && _joinedAuction != id)
+            {
+                await AuctionHubService.InAuctionAsync(id);
+                _joinedAuction=id;
+            }
+        }
+        catch(Exception ex)
+        {
+            _connectionState= "Error";
+            _message=$"Error al conectarse al Hub:{ex.Message}";
+        }
+    }
+    public async ValueTask DisposeAsync()
+    {
+        AuctionHubService.CreateBidNotify -= HandleNewBid;
+        AuctionHubService.AuctionFinishNotify -= HandleAuctionFinish;
+        AuctionHubService.ConnectionStateChanged -= HandleConnectionStateChanged;
+
+
+        if (_joinedAuction.HasValue)
+        {
+            await AuctionHubService.ExitAuctionAsync(_joinedAuction.Value);
+            _joinedAuction=null;
+        }
+    }
+    private async Task GetBidsByAuctionId(int id)
+    {
+        try
+        {
+            var result = await BidService.GetBidByAuctionId(id);
+            if(result is not null && result.Count > 0)
+            {
+                foreach(var p in result.OrderByDescending(p=>p.BidDate))
+                {
+                    _bids.Add(new CreateBidNotify
+                    {
+                        AuctionId = id,
+                        CurrentPrice = p.Amount,
+                        Username = p.Username,
+                        BidDate = p.BidDate,
+                        FinishDate= auctionDto.FinishDate,
+                        Sniping= false
+                    });
+                }
+            }
+        }
+        catch(Exception ex)
+        {
+            _message= $"Ocurrio un erro cargando las pujas {ex.Message}";
+        }
+    }
+    private async Task GetAuctionById(int id)
+    {
+        try
+        {
+            auctionDto = await AuctionService.GetAuctionById(id);
+        }
+        catch(Exception ex)
+        {
+            _message= $"Ocurrio un error al traer la subasta";
+        }
+    }
+    private async Task CreateBidAsync()
+    {
+        var amount = _bidForm.Amount;
+        _errorBi=string.Empty;
+        if(amount<GetMinimumBid())
+        {
+            _errorBi = $"El monto minimo para la puja es {GetMinimumBid()}";
+            return;
+        }
+        if(AuctionHubService.ConnectionState != HubConnectionState.Connected)
+        {
+            _errorBi = "No se puede crear la puja, no hay conexion con el hub";
+            return;
+        }
+        try
+        {
+            _createBid=true;
+            await BidService.CreateBid(new CreateBidRequest
+                {
+                    AuctionId= id,
+                    Amount= amount
+                });
+            _bidForm=new();
+            _messageBid="Oferta cargada correctamente";
+        }
+        catch(ApiException ex)
+        {
+            _errorBi= $"Ocurrio un error al crear la puja {ex.Message}";
+        }
+        catch (HttpRequestException)
+        {
+            _errorBi=("No se pudo conectar con el servidor. Intentá de nuevo.");
+        }
+        finally
+        {
+            _createBid=false;
+        }
+
+
+    }
+    private class BidFormModel
+    {
+        public decimal Amount{ get; set; }
+    }
+
+    private decimal GetCurrentBid()
+    {
+        if(_bids.Count > 0)
+        {
+            return _bids.Max(p => p.CurrentPrice);
+        }
+        return auctionDto!.BasePrice;
+    }
+    private decimal GetMinimumBid()
+    {
+        var currentBid = GetCurrentBid();
+        return currentBid==auctionDto!.BasePrice ? currentBid : currentBid+auctionDto.MinimumIncrement;
+    }
+    private string GetInitial(string username)
+    {
+        return username.Trim().Substring(0, 1).ToUpper();
+    }
+    private string GetConnectionIndicatorClass()
+    {
+        return _connectionState switch
+        {
+            "Conectado" => "connection-online",
+
+            "Conectando" or "Reconectando"
+                => "connection-warning",
+
+            _ => "connection-offline"
+        };
+    }
+    private string GetConnectionMessage()
+    {
+        return _connectionState switch
+        {
+            "Conectado"
+                => "Conectado a la subasta en tiempo real.",
+
+            "Conectando"
+                => "Conectando al servidor...",
+
+            "Reconectando"
+                => "Intentando recuperar la conexión...",
+
+            "Error"
+                => "No se pudo establecer la conexión.",
+
+            _ => "No conectado al servidor."
+        };
+    }
+
+    private void HandleNewBid(CreateBidNotify bid)
+    {
+        if (bid.AuctionId != id) return;
+        _  = InvokeAsync(() =>
+        {
+            _bids.Insert(0, bid);
+            _message = $"Nueva puja recibida: {FormatHelper.FormatCurrency(bid.CurrentPrice)}";
+            StateHasChanged();
+        });
+    }
+    private void HandleAuctionFinish()
+    {
+        _= InvokeAsync(() =>
+        {
+            _message=$"La subasta finalizo";
+            StateHasChanged();
+        });
+    }
+
+    private void HandleConnectionStateChanged(HubConnectionState state)
+    {
+        _ = InvokeAsync(() =>
+        {
+            _connectionState = state switch
+            {
+                HubConnectionState.Connected => "Conectado",
+                HubConnectionState.Connecting => "Conectando",
+                HubConnectionState.Disconnected => "Desconectado",
+                HubConnectionState.Reconnecting => "Reconectando",
+                _ => "Desconectado"
+            };
+            StateHasChanged();
+        });
+
+    }
+}

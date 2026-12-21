@@ -1,0 +1,124 @@
+﻿@using SubastasYa.Models.Notifications
+@implements IDisposable
+@inject NotificationStateService NotificationStateService
+@inject NavigationManager NavigationManager
+
+<div class="notification-toast-container">
+    @foreach(var notification in VisibleNotification)
+    {
+        <div class="notification-toast-card" @key="notification.Id" @onclick="()=>OpenNotificationAsync(notification)">
+            <div class="notification-toast-header">
+                <MudText Typo="Typo.subtitle1"><b>@notification.Title</b></MudText>
+                <div @onclick:stopPropagation="true">
+                    <MudIconButton Icon="@Icons.Material.TwoTone.Close" Size="Size.Small" Color="Color.Inherit" OnClick="()=>CloseNotificationAsync(notification.Id)"/>
+                </div>
+
+            </div> 
+            <MudSpacer></MudSpacer>
+            <MudText Typo="Typo.body2">
+                @notification.Message
+            </MudText>
+           
+        </div>
+    }
+</div>
+
+@code {
+    private const int MaxVisibleNotifications = 3;
+    private const int ToastDurationMiliseconds = 10000;
+
+    private List<NotificationDto> VisibleNotification = new();
+    private Queue<NotificationDto> PendingNotification = new();
+
+    private readonly Dictionary<int, CancellationTokenSource> ToastTimer = new();
+
+    protected override void OnInitialized()
+    {
+        NotificationStateService.OnNotificationReceived+=HandleNotificationReceived;
+    }
+
+    private void HandleNotificationReceived(NotificationDto notificationDto)
+    {
+        _ = InvokeAsync(() =>
+        {
+            if(VisibleNotification.Count< MaxVisibleNotifications)
+            {
+                ShowNotification(notificationDto);
+            }
+            else
+            {
+               PendingNotification.Enqueue(notificationDto);
+            }
+            StateHasChanged();
+        });
+    }
+
+    public void Dispose()
+    {
+        NotificationStateService.OnNotificationReceived-=HandleNotificationReceived;
+
+        foreach(var timer in ToastTimer.Values)
+        {
+            timer.Cancel();
+            timer.Dispose();
+        }
+        ToastTimer.Clear();
+    }
+    private async Task OpenNotificationAsync(NotificationDto notificationDto)
+    {
+        await NotificationStateService.MarkAsReadAsync(notificationDto.Id);
+
+        RemoveNotification(notificationDto.Id);
+        StateHasChanged();
+
+        NavigationManager.NavigateTo($"/sala-subasta/{notificationDto.AuctionId}");
+    }
+    private void RemoveNotification(int notificationId)
+    {
+        VisibleNotification.RemoveAll(n => n.Id == notificationId);
+
+        if (ToastTimer.Remove(notificationId, out var timer))
+        {
+            timer.Cancel();
+            timer.Dispose();
+        }
+        if(PendingNotification.Count > 0)
+        {
+            var nextNotification = PendingNotification.Dequeue();
+            ShowNotification(nextNotification);
+        }
+    }
+    private async Task CloseNotificationAsync(int notificationId)
+    {
+        await NotificationStateService.MarkAsReadAsync(notificationId);
+        RemoveNotification(notificationId);
+        StateHasChanged();
+    }
+    private void ShowNotification(NotificationDto notificationDto)
+    {
+        VisibleNotification.Add(notificationDto);
+
+        var cancellationTokenSource = new CancellationTokenSource();
+        ToastTimer[notificationDto.Id]=cancellationTokenSource;
+
+        _ = StartExpirationTimerAsync(notificationDto.Id, cancellationTokenSource);
+    }
+    private async Task StartExpirationTimerAsync(int notificationId, CancellationTokenSource cancellationTokenSource)
+    {
+        try
+        {
+            await Task.Delay(ToastDurationMiliseconds, cancellationTokenSource.Token);
+
+            await InvokeAsync(() =>
+            {
+                RemoveNotification(notificationId);
+                StateHasChanged();
+            });
+        }
+        catch(OperationCanceledException)
+        {
+            
+        }
+    }
+}
+

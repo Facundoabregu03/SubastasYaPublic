@@ -1,0 +1,143 @@
+﻿@page "/mi-billetera"
+@rendermode InteractiveServer
+@using Microsoft.AspNetCore.Authorization
+@using SubastasYa.Models.Wallet
+@inject WalletService WalletService
+@inject ISnackbar Snackbar
+@attribute [Authorize]
+
+
+<MudContainer Class="mt-16 px-8" MaxWidth="MaxWidth.False">
+    @if(wallet is null)
+    {
+        <div class="d-flex justify-content-center mt-16">
+            <MudProgressCircular Indeterminate="true" />
+        </div>
+    }
+    else
+    {
+        <MudGrid>
+        <MudItem xs="12" sm="4">
+            <MudPaper Elevation="2" Class="pa-4">
+                <MudText Typo="Typo.caption">
+                    Saldo Total
+                </MudText>
+                <MudText Typo="Typo.h5">
+                        @FormatHelper.FormatCurrency(wallet.BalanceTotal)
+                    </MudText>
+            </MudPaper>
+        </MudItem>
+        <MudItem xs="12" sm="4">
+            <MudPaper Elevation="2" Class="pa-4">
+                <MudText Typo="Typo.caption">
+                    Saldo retenido
+                </MudText>
+                <MudText Typo="Typo.h5" Color="Color.Error">
+                        @FormatHelper.FormatCurrency(wallet.BalanceHeld)
+                </MudText>
+            </MudPaper>
+        </MudItem>
+        <MudItem xs="12" sm="4">
+            <MudPaper Elevation="2" Class="pa-4">
+                <MudText Typo="Typo.caption">
+                    Saldo disponible
+                </MudText>
+                <MudText Typo="Typo.h5" Color="Color.Success">
+                        @FormatHelper.FormatCurrency(wallet.BalanceAvailable)
+                </MudText>
+            </MudPaper>
+        </MudItem>
+        <MudItem xs="12" md="4" Class="d-flex flex-column" Style="gap:24px">
+            <MudPaper Elevation="2" Class="pa-4">
+                <MudText Typo="Typo.h6" Class="mb-3"> 
+                    Cargar saldo
+                </MudText>
+                <MudNumericField T="decimal" @bind-Value="amount" Label="Monto"
+                Variant="Variant.Outlined" Min="0" Margin="Margin.Dense"
+                Adornment="Adornment.Start" AdornmentIcon="@Icons.Material.TwoTone.AttachMoney"/>
+
+                <MudButton Variant="Variant.Filled" Color="Color.Primary" Class="mt-4 w-100"
+                               Disabled="@(amount<=0|| loading)" OnClick="DepositAsync">@(loading?"Procesando":"Cargar")</MudButton>
+            </MudPaper>
+            <MudPaper Elevation="2" Class="pa-4 flex-grow-1">
+                <MudText Typo="Typo.h6">Resumen</MudText>
+                    @if (wallet.BalanceTotal<=0)
+                    {
+                        <MudText Typo="Typo.body2" Color="Color.Secondary">No hay saldo disponible.</MudText>
+                    }
+                    else
+                    {
+                        <MudChart T="double" ChartType="ChartType.Donut" Width="100%" Height="250px" ChartSeries="@Datos.AsChartDataSet()" ChartLabels="@tags" />
+                        
+                    }
+                </MudPaper>
+        </MudItem>
+        <MudItem xs="12" md="8" Class="d-flex">
+            <MudPaper Elevation="2" Class="pa-4 flex-grow-1">
+                    <MudText Typo="Typo.h6">Historial de movimientos</MudText>
+                    <MudTable Items="transactions" Hover="true" Dense="true" Elevation="0"
+                        FixedHeader="true" Style="max-height: 500px; overflow-y: auto;">
+                        <HeaderContent>
+                            <MudTh>Monto</MudTh>
+                            <MudTh>Fecha Transaccion</MudTh>
+                            <MudTh>Tipo</MudTh>
+                        </HeaderContent>
+
+                        <RowTemplate>
+                            <MudTd DataLabel="Monto">@FormatHelper.FormatCurrency(@context.Amount)</MudTd>
+                            <MudTd DataLabel="Fecha Transaccion">@FormatHelper.FormatDate(context.TransactionDate)</MudTd>
+                            <MudTd DataLabel="Tipo">@context.Type</MudTd>
+
+                        </RowTemplate>
+
+                        <NoRecordsContent>
+                            <MudText Typo="Typo.body2" Color="Color.Secondary">Todavía no creaste ninguna transacción.</MudText>
+                        </NoRecordsContent>
+                    </MudTable>
+            </MudPaper>
+        </MudItem>
+    </MudGrid>
+    }
+    
+</MudContainer>
+@code {
+    private decimal amount;
+    private WalletDto wallet = new WalletDto();
+    private bool loading;
+    private List<TransactionLedgerDto> transactions = new List<TransactionLedgerDto>();
+    private double[] Datos => new[] { (double)wallet.BalanceTotal, (double)wallet.BalanceHeld };
+    private static readonly string[] tags = new string[] { "Disponible", "Retenido" };
+
+    protected override async Task OnInitializedAsync()
+    {
+        wallet = await WalletService.GetMeWalletAsync();
+        transactions = await WalletService.GetTransactionsAsync();
+        transactions = transactions.OrderByDescending(t => t.TransactionDate).ToList();
+    }
+    private async Task DepositAsync()
+    {
+        loading = true;
+        try
+        {
+            Console.WriteLine($"Mi-billetera: Iniciando deposito de {amount}.");
+            await WalletService.DepositAsync(amount);
+            wallet = await WalletService.GetMeWalletAsync();
+            transactions = await WalletService.GetTransactionsAsync();
+            transactions = transactions.OrderByDescending(t => t.TransactionDate).ToList();
+            amount = 0;
+            Snackbar.Add("Saldo cargado correctamente", Severity.Success);
+        }
+        catch(ApiException ex)
+        {
+            Snackbar.Add(ex.Message, Severity.Error);
+        }
+        catch(HttpRequestException)
+        {
+            Snackbar.Add("No se pudeo realizar la carga", Severity.Error);
+        }
+        finally
+        {
+            loading = false;
+        }
+    }
+}

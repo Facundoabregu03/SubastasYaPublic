@@ -1,0 +1,149 @@
+﻿@page "/mis-pujas"
+@rendermode InteractiveServer
+@using Microsoft.AspNetCore.Authorization
+@using SubastasYa.Components.Dialogs
+@using SubastasYa.Models.Bid
+@inject BidService BidServices
+@inject NavigationManager _nav
+@inject UriHelper UriHelper
+@inject IDialogService DialogService
+
+@attribute [Authorize]
+<MudContainer Class="mt-16 px-8" MaxWidth="MaxWidth.False">
+    <MudGrid>
+
+        <MudItem xs="12" sm="4">
+            <MudPaper Elevation="2" Class="pa-4">
+                <MudText Typo="Typo.caption">Pujas totales realizadas</MudText>
+                <MudText Typo="Typo.h5">@numberOfBids</MudText>
+            </MudPaper>
+        </MudItem>
+        <MudItem xs="12" sm="4">
+            <MudPaper Elevation="2" Class="pa-4">
+                <MudText Typo="Typo.caption">Subastas ganadas</MudText>
+                <MudText Typo="Typo.h5" Color="Color.Success">@GetAuctionsWon()</MudText>
+            </MudPaper>
+        </MudItem>
+        <MudItem xs="12" sm="4">
+            <MudPaper Elevation="2" Class="pa-4">
+                <MudText Typo="Typo.caption">Subastas perdidas</MudText>
+                <MudText Typo="Typo.h5" Color="Color.Error">@GetAuctionsLosses()</MudText>
+            </MudPaper>
+        </MudItem>
+
+        <MudItem xs="12" md="4" Class="d-flex">
+            <MudPaper Elevation="2" Class="pa-4 flex-grow-1" Style="min-height: calc(100vh - 300px);">
+                <MudText Typo="Typo.h6">Pujas por día</MudText>
+                <MudText Typo="Typo.caption" Color="Color.Secondary">Últimos 7 días</MudText>
+
+                @if (numberOfBids == 0)
+                {
+                    <MudText Typo="Typo.body2" Color="Color.Secondary" Class="mt-4">
+                        Todavía no hiciste ninguna puja.
+                    </MudText>
+                }
+                else
+                {
+                    <MudChart T="double" ChartType="ChartType.Bar" Width="100%" Height="300px"
+                              ChartSeries="@_data" ChartLabels="@diasLabel" />
+                }
+            </MudPaper>
+        </MudItem>
+
+        <MudItem xs="12" md="8" Class="d-flex">
+            <MudPaper Elevation="2" Class="pa-4 flex-grow-1" Style="min-height: calc(100vh - 300px);">
+                <MudText Typo="Typo.h6" Class="mb-3">Mis pujas</MudText>
+
+                <MudTable Items="bids" Hover="true" Dense="true" Elevation="0"
+                          FixedHeader="true" Style="max-height: calc(100vh - 400px); overflow-y: auto;">
+                    <HeaderContent>
+                        <MudTh>Miniatura</MudTh>
+                        <MudTh>Titulo</MudTh>
+                        <MudTh>Fecha de puja</MudTh>
+                        <MudTh>Monto</MudTh>
+                        <MudTh>Resultado</MudTh>
+                        <MudTh>Acciones</MudTh>
+                    </HeaderContent>
+                    <RowTemplate>
+                        <MudTd DataLabel="Miniatura">
+                            <MudAvatar Size="Size.Medium"><MudImage Src="@UriHelper.UriService(context.AuctionImageUrl)" /></MudAvatar>
+                        </MudTd>
+                        <MudTd DataLabel="Titulo">@context.AuctionTitle</MudTd>
+                        <MudTd DataLabel="Fecha de puja">@FormatHelper.FormatDate(context.BidDate)</MudTd>
+                        <MudTd DataLabel="Monto">@FormatHelper.FormatCurrency(context.Amount)</MudTd>
+                        <MudTd DataLabel="Resultado">
+                            <MudChip T="string" Size="Size.Small" Color="@ColorSelecter.ColorByStatus(context.Result)">
+                                @context.Result
+                            </MudChip>
+                        </MudTd>
+                        <MudTd DataLabel="Acciones">
+                            <MudButton Size="Size.Small" Variant="Variant.Filled" Color="Color.Primary"
+                                       OnClick="() => Action(context)">@ActionText(context.Result)</MudButton>
+                        </MudTd>
+                    </RowTemplate>
+                    <NoRecordsContent>
+                        <MudText Typo="Typo.body2" Color="Color.Secondary">Todavía no hiciste ninguna puja.</MudText>
+                    </NoRecordsContent>
+                </MudTable>
+            </MudPaper>
+        </MudItem>
+
+    </MudGrid>
+</MudContainer>
+
+@code {
+    private List<BidTrackingDto> bids = new();
+    private List<BidTrackingDto> allBids = new();
+    private int numberOfBids = 0;
+
+    private List<ChartSeries<double>> _data = new();
+    private string[] diasLabel = Array.Empty<string>();
+
+    protected override async Task OnInitializedAsync()
+    {
+        allBids = await BidServices.GetBidsByUserIdAsync();
+        numberOfBids= allBids.Count;
+        bids= allBids.GroupBy(p=> p.AuctionId).Select(g=> g.First()).ToList();
+        BuildChart();
+    }
+
+    private void BuildChart()
+    {
+        var today = DateTime.UtcNow.Date;
+        var days = Enumerable.Range(0, 7).Select(i => today.AddDays(i - 6)).ToList();
+
+        var byDay = allBids                
+            .GroupBy(p => p.BidDate.Date)
+            .ToDictionary(g => g.Key, g => g.Count());
+
+        diasLabel = days.Select(d => d.ToString("dd/MM")).ToArray();
+        _data = new List<ChartSeries<double>>
+    {
+        new() { Name = "Pujas", Data = days.Select(d => (double)byDay.GetValueOrDefault(d)).ToArray() }
+    };
+    }
+    private int GetAuctionsWon() => bids.Count(p => p.Result == "Ganada");
+    private int GetAuctionsLosses() => bids.Count(p => p.Result == "Perdida");
+
+    private void GoToHallAuction(int auctionId)
+    {
+        _nav.NavigateTo($"/sala-subasta/{auctionId}");
+    }
+    private async Task Action(BidTrackingDto bid)
+    {
+        if (bid.Result == "Superado")
+        {
+            GoToHallAuction(bid.AuctionId);
+        }
+        else
+        {
+            await DialogService.ShowViewAuctionDetailDialogAsync(bid.AuctionId);
+        }
+    }
+    private string ActionText(string result) => result switch
+    {
+        
+        "Superado" => "Ir a Subasta",
+        _ => "Ver Detalle"
+    };
+}

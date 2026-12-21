@@ -1,0 +1,119 @@
+﻿@page "/perfil"
+@rendermode InteractiveServer
+@using System.Globalization
+@using Microsoft.AspNetCore.Authorization
+@using SubastasYa.Models.Auction
+@using SubastasYa.Models.Wallet
+@using SubastasYa.Models.Common
+@using SubastasYa.Models.User
+@attribute [Authorize]
+
+@inject UserService UserService
+@inject WalletService WalletService
+@inject AuctionService AuctionService
+
+
+<MudContainer Class="mt-16 px-8 h-100" MaxWidth="MaxWidth.False">
+    @if (user is null || wallet is null)
+    {
+        <div class="d-flex justify-center mt-16">
+            <MudProgressCircular Indeterminate="true" />
+        </div>
+    }
+    else
+    {
+        <MudGrid>
+            <MudItem xs="12" md="4" Class="d-flex">
+                <MudPaper Elevation="2" Class="pa-6 flex-grow-1" Style="min-height: calc(100vh - 200px);">
+                    <div class="d-flex flex-column align-center mb-4">
+                        <MudAvatar Color="Color.Primary" Style="height:96px; width:96px; font-size:2rem;">
+                            @Iniciales
+                        </MudAvatar>
+                        <MudText Typo="Typo.h5" Class="mt-3">@user.Name @user.LastName</MudText>
+                        <MudText Typo="Typo.body2" Color="Color.Info">@user.Email</MudText>
+                    </div>
+
+                    <MudDivider Class="my-4" />
+
+                    <MudList T="string" Dense="true">
+                        <MudListItem Icon="@Icons.Material.Filled.Badge">
+                            <MudText Typo="Typo.caption">DNI</MudText>
+                            <MudText>@user.Document</MudText>
+                        </MudListItem>
+                        <MudListItem Icon="@Icons.Material.Filled.Email">
+                            <MudText Typo="Typo.caption">Email</MudText>
+                            <MudText>@user.Email</MudText>
+                        </MudListItem>
+                    </MudList>
+                </MudPaper>
+            </MudItem>
+
+            <MudItem xs="12" md="8">
+                <MudGrid>
+                    <MudItem xs="12" sm="4" Style="min-height: 300px">
+                        <MudPaper Elevation="2" Class="pa-4">
+                            <MudText Typo="Typo.caption">Saldo total</MudText>
+                            <MudText Typo="Typo.h5">@FormatHelper.FormatCurrency(wallet.BalanceTotal)</MudText>
+                        </MudPaper>
+                    </MudItem>
+                    <MudItem xs="12" sm="4" Style="min-height: 300px">
+                        <MudPaper Elevation="2" Class="pa-4">
+                            <MudText Typo="Typo.caption">Retenido en pujas</MudText>
+                            <MudText Typo="Typo.h5" Color="Color.Secondary">@FormatHelper.FormatCurrency(wallet.BalanceHeld)</MudText>
+                        </MudPaper>
+                    </MudItem>
+                    <MudItem xs="12" sm="4" Style="min-height: 300px">
+                        <MudPaper Elevation="2" Class="pa-4">
+                            <MudText Typo="Typo.caption">Disponible</MudText>
+                            <MudText Typo="Typo.h5" Color="Color.Success">@FormatHelper.FormatCurrency(wallet.BalanceAvailable)</MudText>
+                        </MudPaper>
+                    </MudItem>
+
+                    <MudItem xs="12" Class="d-flex">
+                        <MudPaper Elevation="2" Class="pa-4 flex-grow-1">
+                            <MudText Typo="Typo.h6">Mis subastas</MudText>
+
+                            <MudTable Items="auctions" Hover="true" Dense="true" Elevation="0"
+                                      FixedHeader="true" Style="max-height: 500px; overflow-y: auto;">
+                                <HeaderContent>
+                                    <MudTh>Título</MudTh>
+                                    <MudTh>Precio base</MudTh>
+                                    <MudTh>Inicio</MudTh>
+                                    <MudTh>Fin</MudTh>
+                                    <MudTh>Estado</MudTh>
+                                </HeaderContent>
+
+                                <RowTemplate>
+                                    <MudTd DataLabel="Título">@context.Title</MudTd>
+                                    <MudTd DataLabel="Precio base">@FormatHelper.FormatCurrency(context.BasePrice)</MudTd>
+                                    <MudTd DataLabel="Inicio">@context.StartDate.ToString("dd/MM/yyyy HH:mm")</MudTd>
+                                    <MudTd DataLabel="Fin">@context.FinishDate.ToString("dd/MM/yyyy HH:mm")</MudTd>
+                                    <MudTd DataLabel="Estado"><MudText Color="@(ColorSelecter.ColorByStatus(context.Status))">@context.Status</MudText></MudTd>
+                                </RowTemplate>
+
+                                <NoRecordsContent>
+                                    <MudText Typo="Typo.body2" Color="Color.Secondary">Todavía no creaste ninguna subasta.</MudText>
+                                </NoRecordsContent>
+                            </MudTable>
+                        </MudPaper>
+                    </MudItem>
+                </MudGrid>
+            </MudItem>
+  </MudGrid>
+    }
+</MudContainer>
+@code {
+    private UserMeDto? user;
+    private WalletDto? wallet;
+    private List<AuctionDto> auctions = new List<AuctionDto>();
+
+    private string Iniciales =>
+        $"{user!.Name.FirstOrDefault()}{user.LastName.FirstOrDefault()}".ToUpper();
+
+    protected override async Task OnInitializedAsync()
+    {
+        user = await UserService.GetMeAsync();
+        wallet = await WalletService.GetMeWalletAsync();
+        auctions = await AuctionService.GetAuctionByUser();
+    }
+}

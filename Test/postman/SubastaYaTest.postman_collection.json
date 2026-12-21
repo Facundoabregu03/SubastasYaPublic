@@ -1,0 +1,492 @@
+{
+  "info": {
+    "_postman_id": "c9b011e1-268f-4207-be2a-905cd3b9080d",
+    "name": "SubastaYaTest",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json",
+    "_exporter_id": "50796421",
+    "_collection_link": "https://go.postman.co/collection/50796421-c9b011e1-268f-4207-be2a-905cd3b9080d?source=collection_link"
+  },
+  "item": [
+    {
+      "name": "Usuario",
+      "item": [
+        {
+          "name": "VendedorLogin",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Login correcto (200)\", () => pm.response.to.have.status(200));\r\n\r\nconst body = pm.response.json();\r\npm.collectionVariables.set(\"tokenVendedor\", body.token);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [],
+            "body": {
+              "mode": "raw",
+              "raw": "{\r\n  \"identifier\": \"vendedor@test.com\",\r\n  \"password\": \"@UnaPasswordSeed123!\"\r\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/Usuario/login",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "Usuario",
+                "login"
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "CompradorUnoLogin",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Login correcto (200)\", () => pm.response.to.have.status(200));\r\n\r\nconst body = pm.response.json();\r\npm.collectionVariables.set(\"tokenCompradorUno\", body.token);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [],
+            "body": {
+              "mode": "raw",
+              "raw": "{\r\n  \"identifier\": \"Comprador1@test.com\",\r\n  \"password\": \"@UnaPasswordSeed123!\"\r\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/Usuario/login",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "Usuario",
+                "login"
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "CompradorDosLogin",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Login correcto (200)\", () => pm.response.to.have.status(200));\r\n\r\nconst body = pm.response.json();\r\npm.collectionVariables.set(\"tokenCompradorDos\", body.token);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [],
+            "body": {
+              "mode": "raw",
+              "raw": "{\r\n  \"identifier\": \"Comprador2@test.com\",\r\n  \"password\": \"@UnaPasswordSeed123!\"\r\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/Usuario/login",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "Usuario",
+                "login"
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "CompradorSinFondos",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Login correcto (200)\", () => pm.response.to.have.status(200));\r\n\r\nconst body = pm.response.json();\r\npm.collectionVariables.set(\"tokenCompradorSinFondos\", body.token);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [],
+            "body": {
+              "mode": "raw",
+              "raw": "{\r\n  \"identifier\": \"Sinfondos@test.com\",\r\n  \"password\": \"@UnaPasswordSeed123!\"\r\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/Usuario/login",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "Usuario",
+                "login"
+              ]
+            }
+          },
+          "response": []
+        }
+      ]
+    },
+    {
+      "name": "TestPujas",
+      "item": [
+        {
+          "name": "Usuario no autorizado",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Usuario no autorizado (401)\", () => pm.response.to.have.status(401));\r\n"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [],
+            "body": {
+              "mode": "raw",
+              "raw": "{\r\n  \"subastaId\": 1,\r\n  \"monto\": 20000\r\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/Puja/create",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "Puja",
+                "create"
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Subasta no encontrada",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Subasta no encontrada (404)\", () => pm.response.to.have.status(404));\r\n"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{tokenCompradorDos}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "method": "POST",
+            "header": [],
+            "body": {
+              "mode": "raw",
+              "raw": "{\r\n  \"subastaId\": 6565,\r\n  \"monto\": 20000\r\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/Puja/create",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "Puja",
+                "create"
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Subasta Finalizada",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Subasta no esta activa (409)\", () => pm.response.to.have.status(409));\r\n"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{tokenCompradorDos}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "method": "POST",
+            "header": [],
+            "body": {
+              "mode": "raw",
+              "raw": "{\r\n  \"subastaId\": 2,\r\n  \"monto\": 2000\r\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/Puja/create",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "Puja",
+                "create"
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Puja con monto inferior al actual",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Monto minimo no alcanzado (409)\", () => pm.response.to.have.status(409));\r\n"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{tokenCompradorDos}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "method": "POST",
+            "header": [],
+            "body": {
+              "mode": "raw",
+              "raw": "{\r\n  \"subastaId\": 1,\r\n  \"monto\": 100\r\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/Puja/create",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "Puja",
+                "create"
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Puja sin fondos suficientes",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Usuario no cuenta con los fondos suficientes (409)\", () => pm.response.to.have.status(409));\r\n"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{tokenCompradorSinFondos}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "method": "POST",
+            "header": [],
+            "body": {
+              "mode": "raw",
+              "raw": "{\r\n  \"subastaId\": 1,\r\n  \"monto\": 50000\r\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/Puja/create",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "Puja",
+                "create"
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Concurrencia",
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const n=10;\r\nconst crearPedido = () => ({\r\n  url: pm.variables.replaceIn(\"{{baseUrl}}/api/Puja/create\"),\r\n  method: \"POST\",\r\n  header: [\r\n    { key: \"Content-Type\", value: \"application/json\" },\r\n    { key: \"Authorization\", value: \"Bearer \" + pm.collectionVariables.get(\"tokenCompradorDos\") }\r\n  ],\r\n  body: {\r\n    mode: \"raw\",\r\n    raw: JSON.stringify({ subastaId: 1, monto: 50000 }),\r\n    options: { raw: { language: \"json\" } }\r\n  }\r\n});\r\n\r\nconst codigos = [];\r\nconst alTerminar = (err, res) => {\r\n  console.log(\"Respuesta:\", err ? err : res.code, err ? \"\" : res.text());\r\n  codigos.push(err ? \"ERROR\" : res.code);\r\n  if (codigos.length === n) {\r\n    pm.collectionVariables.set(\"codigosConcurrencia\", JSON.stringify(codigos));\r\n  }\r\n};\r\n\r\nfor (let i = 0; i < n; i++) pm.sendRequest(crearPedido(), alTerminar);   "
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const codigos = JSON.parse(pm.collectionVariables.get(\"codigosConcurrencia\"));\r\nconsole.log(\"Respuestas de las dos pujas:\", codigos);\r\n\r\npm.test(\"Exactamente una puja fue aceptada (2xx)\", () => {\r\n  pm.expect(codigos.filter(c => c >= 200 && c < 300)).to.have.lengthOf(1);\r\n});\r\n\r\npm.test(\"La otra fue rechazada con 409 Conflict\", () => {\r\n  pm.expect(codigos.filter(c => c === 409)).to.have.lengthOf(codigos.length -1 );\r\n});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{tokenCompradorDos}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "method": "GET",
+            "header": [],
+            "body": {
+              "mode": "raw",
+              "raw": "",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/Subasta/",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "Subasta",
+                ""
+              ]
+            }
+          },
+          "response": []
+        }
+      ]
+    }
+  ],
+  "variable": [
+    {
+      "key": "tokenVendedor",
+      "value": ""
+    },
+    {
+      "key": "tokenCompradorUno",
+      "value": ""
+    },
+    {
+      "key": "tokenCompradorDos",
+      "value": ""
+    },
+    {
+      "key": "tokenCompradorSinFondos",
+      "value": ""
+    },
+    {
+      "key": "codigosConcurrencia",
+      "value": ""
+    }
+  ]
+}

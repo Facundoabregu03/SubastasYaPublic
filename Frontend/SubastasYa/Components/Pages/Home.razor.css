@@ -1,0 +1,198 @@
+﻿.home-page{
+    min-width:520px;
+}
+
+.home-page ::deep .home-card {
+    min-height: 200px;
+    padding: 20px;
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+    gap:12px;
+    border-radius: 8px;
+    color: #fff;
+}
+
+    .home-page ::deep .home-card h3 {
+        margin: 0;
+        font-size: 1.2rem;
+        font-weight: 800;
+    }
+
+    .home-page ::deep .home-card p {
+        margin: 0;
+        font-size: .9rem;
+        opacity: .85;
+    }
+
+.home-page ::deep .home-card-wallet {
+    background: var(--mud-palette-surface);
+    box-shadow: 0 5px 15px rgba(0,0,0);
+}
+
+.home-page ::deep .home-card-live {
+    background: var(--mud-palette-surface);
+    border: 1px solid rgba(255,255,255,.08);
+    box-shadow: 0 5px 15px rgba(0,0,0);
+}
+
+.home-page ::deep .home-card-contact {
+    background: var(--mud-palette-surface);
+    box-shadow: 0 5px 15px rgba(0,0,0);
+}
+
+.live-badge {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    width: fit-content;
+    padding: 4px 12px;
+    border-radius: 999px;
+    background: rgba(244, 67, 54, .15);
+    color: #ff6b5e;
+    font-weight: 700;
+    font-size: .8rem;
+}
+
+.live-dot {
+    width: 10px;
+    height: 10px;
+    border-radius: 50%;
+    background: #f44336;
+    animation: pulse 1.4s infinite;
+}
+
+@keyframes pulse {
+    0% {
+        box-shadow: 0 0 0 0 rgba(244, 67, 54, .6);
+    }
+
+    70% {
+        box-shadow: 0 0 0 10px rgba(244, 67, 54, 0);
+    }
+
+    100% {
+        box-shadow: 0 0 0 0 rgba(244, 67, 54, 0);
+    }
+}
+
+.contact-links {
+    display: flex;
+    gap: 4px;
+}
+
+.contact-links {
+    display: flex;
+    gap: 4px;
+}
+
+.home-page ::deep .ranking-card {
+    flex: 1;
+    padding: 20px;
+    border-radius: 4px;
+    box-shadow: 0 5px 15px rgba(0,0,0);
+    container-type: inline-size;
+}
+
+.home-page ::deep .ranking-header {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    margin-bottom: 12px;
+}
+
+    .ranking-header h3 {
+        margin: 0;
+        font-size: 1.2rem;
+        font-weight: 800;
+    }
+
+.home-page ::deep .ranking-row {
+    display: grid;
+    grid-template-columns: 32px 1fr 130px 100px 150px;
+    align-items: center;
+    gap: 14px;
+    padding: 12px 0;
+    border-top: 1px solid rgba(128, 128, 128, .2);
+}
+
+.ranking-pos {
+    width: 32px;
+    height: 32px;
+    border-radius: 50%;
+    background: var(--mud-palette-primary);
+    color: #fff;
+    font-weight: 800;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+}
+
+.home-page ::deep .ranking-info {
+    display: flex;
+    flex-direction: column;
+    flex: 1;
+    min-width: 0;
+}
+
+.ranking-title {
+    font-weight: 700;
+}
+
+.ranking-price {
+    font-size: .85rem;
+    opacity: .65;
+}
+
+.ranking-time {
+    padding: 4px 12px;
+    border-radius: 999px;
+    background: rgba(244, 67, 54, .15);
+    color: #ff6b5e;
+    font-weight: 700;
+    font-size: .85rem;
+    white-space: nowrap;
+    text-align: center;
+}
+.ranking-row::deep .ranking-chip{
+    justify-self:center;
+}
+.ranking-row::deep .ranking-btn {
+    width: 100%;
+    white-space: nowrap;
+}
+
+@container (max-width: 560px) {
+    .home-page ::deep .ranking-row {
+        grid-template-columns: 32px 1fr auto auto;
+        grid-template-areas:
+            "pos info info info"
+            ". time chip btn";
+        row-gap: 8px;
+    }
+    .home-page ::deep .home-card .mud-typhography-h4{
+        font-size: 1.4rem;
+    }
+    .home-page ::deep .ranking-pos {
+        grid-area: pos;
+    }
+
+    .home-page ::deep .ranking-info {
+        grid-area: info;
+    }
+
+    .home-page ::deep .ranking-time {
+        grid-area: time;
+        justify-self: start;
+    }
+
+    .home-page ::deep .ranking-chip {
+        grid-area: chip;
+    }
+
+    .home-page ::deep .ranking-btn {
+        grid-area: btn;
+        width: auto;
+    }
+}

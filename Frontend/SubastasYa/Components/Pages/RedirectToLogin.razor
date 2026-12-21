@@ -1,0 +1,9 @@
+﻿@inject NavigationManager _nav
+@inject ISnackbar Snackbar
+@code {
+    protected override void OnInitialized()
+    {
+        Snackbar.Add("Debes iniciar sesión para acceder a esta página.", Severity.Warning);
+        _nav.NavigateTo("/login");
+    }
+}

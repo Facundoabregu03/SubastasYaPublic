@@ -1,0 +1,127 @@
+﻿@using SubastasYa.Models.Auction
+
+@inject ISnackbar Snackbar
+ @inject AuctionService AuctionService
+
+<MudDialog>
+    <DialogContent>
+        <MudForm @ref="form" @bind-IsValid="formValidate">
+            <MudGrid Spacing="3">
+                <MudItem xs="12">
+                    <MudTextField @bind-Value="title" Label="Titulo" Variant="Variant.Outlined" Required="true" RequiredError="El campo titulo es obligatorio" />
+                </MudItem>
+                <MudItem xs="12">
+                    <MudTextField @bind-Value="description" Label="Descripcion" Lines="3" Variant="Variant.Outlined" Required="true" RequiredError="El campo descripcion es obligatorio" />
+                </MudItem>
+                <MudItem xs="12" sm="6">
+                    <MudNumericField T="decimal" @bind-Value="basePrice" Label="PrecioBase" Variant="Variant.Outlined" />
+                </MudItem>
+                <MudItem xs="12" sm="6">
+                    <MudNumericField T="decimal" @bind-Value="minimumIncrement" Label="IncrementoMinimo" Variant="Variant.Outlined" />
+                </MudItem>
+                <MudItem xs="12" sm="6">
+                    <MudDatePicker Label="Fecha de inicio" @bind-Date="dateInit" Variant="Variant.Outlined"
+                    DateFormat="dd/MM/yyyy" Editable="true" />
+                    <MudTimePicker Label="Hora de inicio" @bind-Time="hourInit" Variant="Variant.Outlined"
+                                   Editable="true" Placeholder="dd/MM/aaaa" />
+                </MudItem>
+                <MudItem xs="12" sm="6">
+                    <MudDatePicker Label="Fecha de fin" @bind-Date="dateFinish" Variant="Variant.Outlined"
+                                   DateFormat="dd/MM/yyyy" Editable="true" />
+                    <MudTimePicker Label="Hora de Fin" @bind-Time="hourFinish" Variant="Variant.Outlined"
+                                   Editable="true" Placeholder="dd/MM/aaaa" />
+                </MudItem>
+            </MudGrid>
+        </MudForm>
+        <MudText> Editando @auction.Title</MudText>
+    </DialogContent>
+    <DialogActions>
+        <MudButton OnClick="Close" Variant="Variant.Filled" Color="Color.Error">Cancelar</MudButton>
+        <MudButton OnClick="Save" Variant="Variant.Filled" Disabled="@_loading" Color="Color.Primary">@(_loading ? "Guardando..." : "Guardar")</MudButton>
+
+    </DialogActions>
+</MudDialog>
+@code {
+    [CascadingParameter]
+    IMudDialogInstance MudDialog { get; set; } = default!;
+
+    [Parameter]
+    public AuctionDto auction { get; set; } = new AuctionDto();
+
+    private bool formValidate;
+    private bool _loading;
+    private MudForm form=default!;
+
+    private int auctionId;
+    private string? title;
+    private string? description;
+    private decimal basePrice; 
+    private decimal minimumIncrement;
+    private DateTime? dateInit;
+    private TimeSpan? hourInit;
+    private DateTime? dateFinish;
+    private TimeSpan? hourFinish;
+
+    protected override void OnInitialized()
+    {
+        auctionId=auction.Id;
+        title = auction.Title;
+        description = auction.Description;
+        basePrice = auction.BasePrice;
+        minimumIncrement = auction.MinimumIncrement;
+        dateInit = auction.StartDate.Date;
+        hourInit = auction.StartDate.TimeOfDay;
+        dateFinish = auction.FinishDate.Date;
+        hourFinish = auction.FinishDate.TimeOfDay;
+    }
+
+    private void Close() => MudDialog.Close();
+    private async Task Save()
+    {
+        await form.Validate();
+        if (!formValidate) return;
+        if (dateInit is null || dateFinish is null)
+        {
+            Snackbar.Add("Completa los campos de fecha de inicio y fin de la subasta", Severity.Error);
+            return;
+        }
+        var init = dateInit.Value.Date + hourInit.GetValueOrDefault();
+        var finish = dateFinish.Value.Date + hourFinish.GetValueOrDefault();
+
+        if (finish <= init)
+        {
+            Snackbar.Add("El momento del final de la subasta no puede ser antes de empezar", Severity.Error);
+            return;
+        }
+        var request = new EditAuctionRequest
+            {
+                AuctionId=auctionId,
+                Title= title,
+                Description= description,
+                FinishDate=finish,
+                StartDate= init,
+                BasePrice= basePrice,
+                MinimumIncrement= minimumIncrement
+            };
+        _loading=true;
+
+        try
+        {
+            await AuctionService.UpdateAsync(request);
+            Snackbar.Add("subasta actualizada", Severity.Success);
+            MudDialog.Close(DialogResult.Ok(true));
+        }
+        catch(ApiException ex)
+        {
+            Snackbar.Add(ex.Message, Severity.Error);
+        }
+        catch(HttpRequestException)
+        {
+            Snackbar.Add("Error con el servidos, reintenta nuevamente", Severity.Error);
+        }
+        finally
+        {
+            _loading=true;
+        }
+    }
+}

@@ -1,0 +1,103 @@
+services:
+  subastasYa-sqlserver:
+    image: mcr.microsoft.com/mssql/server:2022-latest
+    container_name: subastasYa-database
+    environment:
+      MSSQL_SA_PASSWORD: "${SQLSERVER_SA_PASSWORD}"
+      ACCEPT_EULA: "Y"
+    ports:
+      - "1433:1433"
+    volumes:
+      - sql_data:/var/opt/mssql
+    healthcheck:
+      test:
+        [
+          "CMD-SHELL",
+          "/opt/mssql-tools18/bin/sqlcmd -C -S localhost -U sa -P \"$${MSSQL_SA_PASSWORD}\" -Q \"SELECT 1\" || exit 1"
+        ]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+      start_period: 30s
+
+    networks:
+      - backend
+
+  api:
+    build:
+      context: .
+      dockerfile: Backend/API/Dockerfile
+    container_name: subastasYa-backend
+    ports:
+      - "8080:8080"
+    environment:
+      ASPNETCORE_ENVIRONMENT: "Production"
+      ASPNETCORE_URLS: "http://+:8080"
+      ConnectionStrings__DefaultConnection: "Server=subastasYa-sqlserver;Database=subastasYaDataBase;User Id=sa;Password=${SQLSERVER_SA_PASSWORD};TrustServerCertificate=True;"
+      Jwt__Key: "${JWT_SECRET_KEY}"
+      Jwt__Issuer: "${JWT_ISSUER}"
+      Jwt__Audience: "${JWT_AUDIENCE}"
+      EmailSettings__Host: "smtp4dev"
+      EmailSettings__Port: "25"
+      EmailSettings__SenderName: "SubastasYa"
+      EmailSettings__SenderMail: "noreply@subastasya.local"
+      EmailSettings__UseSsl: false
+    volumes: 
+      - api_uploads:/app/wwwroot/uploads
+    depends_on:
+      subastasYa-sqlserver:
+        condition: service_healthy
+      smtp4dev:
+        condition: service_started
+    healthcheck:
+      test:
+        [
+          "CMD-SHELL",
+          "curl -fsS http://localhost:8080/health/ready || exit 1"
+        ]
+      interval: 15s
+      timeout: 5s
+      retries: 10
+      start_period: 40s
+    networks:
+      - backend
+
+  web:
+    build:
+      context: .
+      dockerfile: Frontend/SubastasYa/Dockerfile
+    container_name: subastasYa-frontend
+    ports:
+      - "3000:8080"
+    environment:
+      ASPNETCORE_ENVIRONMENT: Production
+      ApiUrl: "http://api:8080"
+      ApiUrlPublic: "http://localhost:8080"
+      Jwt__Key: "${JWT_SECRET_KEY}"
+      Jwt__Issuer: "${JWT_ISSUER}"
+      Jwt__Audience: "${JWT_AUDIENCE}"
+    depends_on:
+      api:
+        condition: service_healthy
+    networks:
+      - backend
+  
+  smtp4dev:
+    image: rnwood/smtp4dev:latest
+    container_name: subastasYa-smtp4dev
+    restart: unless-stopped
+    ports:
+      - "5000:80"
+      - "2525:25"
+    volumes:
+      - smtp4dev-data:/smtp4dev
+    networks:
+      - backend
+
+volumes:
+  sql_data:
+  api_uploads:
+  smtp4dev-data:
+
+networks:
+  backend:

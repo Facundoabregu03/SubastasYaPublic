@@ -1,0 +1,45 @@
+﻿@inject UriHelper UriHelper
+<div class="auction-card">
+
+        <div class="auction-media">
+        <img src="@UriHelper.UriService(Image)" alt="@Title" />
+        <span class="auction-badge">@Status</span>
+            <div class="auction-media-overlay"></div>
+        </div>
+        <div>
+        </div>
+        <div class="auction-content">
+            <MudText Typo="Typo.h3"><strong>@Title</strong></MudText>
+            <MudText>@Description</MudText>
+
+            <div class="auction-bottom">
+                <div>
+                    <MudText Typo="Typo.h6"><strong>Precio actual</strong> </MudText>
+                <MudText Typo="Typo.h6"><strong>@FormatHelper.FormatCurrency(CurrentPrice)
+                    </strong></MudText>
+            </div>
+                <div class="auction-timer">
+                    <MudIcon Icon="@Icons.Material.Filled.Timer" Size="Size.Small" />
+                    @RemainingTime
+                </div>
+            </div>
+
+
+        </div>
+
+        <div class="auction-actions">
+
+        <button class="auction-btn" @onclick="ViewAuction">Ver subasta</button>
+        </div>
+
+    </div>
+@code {
+    [Parameter] public string Image { get; set; } = "";
+    [Parameter] public string Title { get; set; } = "";
+    [Parameter] public string Description { get; set; } = "";
+    [Parameter] public string Status { get; set; } = "";
+    [Parameter] public decimal CurrentPrice { get; set; }
+    [Parameter] public string RemainingTime { get; set; } = "";
+
+    [Parameter] public EventCallback ViewAuction { get; set; }
+}

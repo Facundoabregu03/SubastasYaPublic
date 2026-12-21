@@ -1,0 +1,224 @@
+﻿@page "/subastas"
+
+
+@implements IDisposable
+@rendermode InteractiveServer
+@using Microsoft.AspNetCore.Authorization
+@using SubastasYa.Models.Category
+@using SubastasYa.Models.Common
+@using SubastasYa.Models.Auction
+@using SubastasYa.Components.Auctions
+@using SubastasYa.Components.Dialogs
+@inject NavigationManager NavigationManager
+@inject AuctionService AuctionService
+@inject CategoryService CategoryService
+@inject IDialogService DialogService
+@inject ISnackbar Snackbar
+@attribute [Authorize]
+
+<MudContainer Class="mt-16 px-8 mb-4" MaxWidth="MaxWidth.False">
+    <MudPaper Elevation="2" Class="pa-4">
+        <MudGrid>
+            <MudItem xs="12" sm="6" md="3">
+                <MudSelect T="string"
+                           @bind-Value="filter.Status"
+                           Label="Estado"
+                           Variant="Variant.Outlined"
+                           Margin="Margin.Dense"
+                           Clearable="true">
+                    @foreach (var state in status)
+                    {
+                        <MudSelectItem T="string" Value="@state">
+                            @state
+                        </MudSelectItem>
+                    }
+                </MudSelect>
+            </MudItem>
+
+            <MudItem xs="12" sm="6" md="3">
+                <MudSelect T="int?"
+                           @bind-Value="filter.CategoryId"
+                           Label="Categoría"
+                           Variant="Variant.Outlined"
+                           Margin="Margin.Dense"
+                           Clearable="true">
+                    @foreach (var category in categories)
+                    {
+                        <MudSelectItem T="int?" Value="@((int?)category.Id)">
+                            @category.Name
+                        </MudSelectItem>
+                    }
+                </MudSelect>
+            </MudItem>
+
+            <MudItem xs="6" md="2">
+                <MudNumericField T="decimal?"
+                                 @bind-Value="filter.MinPrice"
+                                 Label="Precio mínimo"
+                                 Variant="Variant.Outlined"
+                                 Margin="Margin.Dense"
+                                 Min="0" />
+            </MudItem>
+
+            <MudItem xs="6" md="2">
+                <MudNumericField T="decimal?"
+                                 @bind-Value="filter.MaxPrice"
+                                 Label="Precio máximo"
+                                 Variant="Variant.Outlined"
+                                 Margin="Margin.Dense"
+                                 Min="0" />
+            </MudItem>
+
+            <MudItem xs="12" md="2">
+                <MudSelect T="string"
+                           @bind-Value="filter.Order"
+                           Label="Ordenar por"
+                           Variant="Variant.Outlined"
+                           Margin="Margin.Dense"
+                           Clearable="true">
+                    <MudSelectItem T="string"
+                                   Value="@OrderListing.LowerTimeLeft">
+                        Menor tiempo restante
+                    </MudSelectItem>
+
+                    <MudSelectItem T="string"
+                                   Value="@OrderListing.HigherBid">
+                        Mayor puja
+                    </MudSelectItem>
+                </MudSelect>
+            </MudItem>
+
+            <MudItem xs="12" Class="d-flex justify-end" Style="gap: 8px;">
+                <MudButton Variant="Variant.Text" OnClick="CleanAsync">
+                    Limpiar
+                </MudButton>
+
+                <MudButton Variant="Variant.Filled"
+                           Color="Color.Primary"
+                           OnClick="SearchAsync">
+                    Buscar
+                </MudButton>
+            </MudItem>
+        </MudGrid>
+
+        <MudDivider Class="my-4" />
+
+        @if (loading)
+        {
+            <div class="d-flex justify-center my-8">
+                <MudProgressCircular Indeterminate="true" />
+            </div>
+        }
+        else if (result.Items.Count == 0)
+        {
+            <MudText Class="my-8 text-center">
+                No hay subastas para mostrar
+            </MudText>
+        }
+        else
+        {
+            <div class="subastas-container">
+                @foreach (var auction in result.Items)
+                {
+                    <AuctionCardList
+                        image="@auction.ImageUrl"
+                        title="@auction.Title"
+                        description="@auction.CategoryName"
+                                     remainingTime="@TimeRemainingHelper.TimeRemaining(auction.FinishDate)"
+                        currentPrice="@auction.CurrentBid"
+                        status="@auction.Status"
+                                     ViewAuction="@(() => DialogService.ShowViewAuctionDetailDialogAsync(auction.Id))" />
+                }
+            </div>
+        }
+    </MudPaper>
+</MudContainer>
+
+@code {
+    [SupplyParameterFromQuery(Name = "title")]
+    private string? Title { get; set; }
+
+    private List<CategoryDto> categories = new();
+
+    private AuctionFilterRequest filter = NewFilter();
+
+    private readonly List<string> status = new()
+    {
+        StatusAuction.Active,
+        StatusAuction.Finished,
+        StatusAuction.Schedule,
+        StatusAuction.Deserted
+    };
+
+    private System.Threading.Timer? timer;
+
+    private PagedResult<AuctionCardFilterModel> result = new();
+
+    private bool loading = true;
+
+    protected override async Task OnInitializedAsync()
+    {
+        try
+        {
+            categories = await CategoryService.GetAllCategories();
+        }
+        catch (HttpRequestException)
+        {
+            Snackbar.Add(
+                "No se pudieron cargar las categorías o las subastas.",
+                Severity.Warning);
+        }
+
+        timer = new System.Threading.Timer(
+            _ => { _ = InvokeAsync(StateHasChanged); },
+            null,
+            TimeSpan.FromSeconds(1),
+            TimeSpan.FromSeconds(1));
+    }
+    protected override async Task OnParametersSetAsync()
+    {
+        filter.Title= Title;
+        filter.Page=1;
+        await CarryAsync();
+    }
+    private static AuctionFilterRequest NewFilter() => new()
+    {
+        Order = OrderListing.LowerTimeLeft
+    };
+
+    private async Task CarryAsync()
+    {
+        loading = true;
+
+        try
+        {
+            result = await AuctionService.GetFiltredAuctionsAsync(filter);
+        }
+        catch (HttpRequestException)
+        {
+            Snackbar.Add(
+                "No se pudo realizar la carga del listado de subastas.",
+                Severity.Warning);
+        }
+        finally
+        {
+            loading = false;
+        }
+    }
+
+    private async Task SearchAsync()
+    {
+        filter.Page = 1;
+        await CarryAsync();
+    }
+
+    private async Task CleanAsync()
+    {
+        filter = NewFilter();
+        NavigationManager.NavigateTo("/subastas");
+    }
+    public void Dispose()
+    {
+        timer?.Dispose();
+    }
+}

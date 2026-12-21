@@ -1,0 +1,136 @@
+﻿@page "/mis-subastas"
+@rendermode InteractiveServer
+@using Microsoft.AspNetCore.Authorization
+@using SubastasYa.Components.Dialogs
+@using SubastasYa.Models.Common
+@using SubastasYa.Models.Bid
+@using SubastasYa.Models.Auction
+@inject AuctionService AuctionService
+@inject BidService BidService
+@inject NavigationManager _nav
+@inject UriHelper UriHelper
+@inject IDialogService DialogService
+
+@attribute [Authorize]
+<MudContainer Class="mt-16 px-8" MaxWidth="MaxWidth.False">
+    <MudGrid>
+
+        <MudItem xs="12" sm="4">
+            <MudPaper Elevation="2" Class="pa-4">
+                <MudText Typo="Typo.caption">Subastas totales realizadas</MudText>
+                <MudText Typo="Typo.h5">@auctions.Count</MudText>
+            </MudPaper>
+        </MudItem>
+        <MudItem xs="12" sm="4">
+            <MudPaper Elevation="2" Class="pa-4">
+                <MudText Typo="Typo.caption">Subastas vendidas</MudText>
+                <MudText Typo="Typo.h5" Color="Color.Success">@AuctionsSold()</MudText>
+            </MudPaper>
+        </MudItem>
+        <MudItem xs="12" sm="4">
+            <MudPaper Elevation="2" Class="pa-4">
+                <MudText Typo="Typo.caption">Dinero ganado</MudText>
+                <MudText Typo="Typo.h5" Color="Color.Success">@TotalMoney()</MudText>
+            </MudPaper>
+        </MudItem>
+
+
+        <MudItem xs="12" md="12" Class="d-flex">
+            <MudPaper Elevation="2" Class="pa-4 flex-grow-1" Style="min-height: calc(100vh - 300px);">
+                <MudText Typo="Typo.h6" Class="mb-3">Mis subastas</MudText>
+
+                <MudTable Items="auctions" Hover="true" Dense="true" Elevation="0"
+                          FixedHeader="true" Style="max-height: calc(100vh - 400px); overflow-y: auto;">
+                    <HeaderContent>
+                        <MudTh>Miniatura</MudTh>
+                        <MudTh>Titulo</MudTh>
+                        <MudTh>Fecha fin</MudTh>
+                        <MudTh>Fecha comienzo</MudTh>
+                        <MudTh>Monto</MudTh>
+                        <MudTh>Precio actual</MudTh>
+                        <MudTh>Estado</MudTh>
+
+                        <MudTh>Acciones</MudTh>
+                    </HeaderContent>
+                    <RowTemplate>
+                        <MudTd DataLabel="Miniatura">
+                            <MudAvatar Size="Size.Medium"><MudImage Src="@UriHelper.UriService(context.ImageUrl)" /></MudAvatar>
+                       </MudTd>
+                        <MudTd DataLabel="Titulo">@context.Title</MudTd>
+                        <MudTd DataLabel="Fecha fin">@FormatHelper.FormatDate(context.FinishDate)</MudTd>
+                        <MudTd DataLabel="Fecha comienzo">@FormatHelper.FormatDate(context.StartDate)</MudTd>
+                            <MudTd DataLabel="Monto">@FormatHelper.FormatCurrency(context.BasePrice)</MudTd>
+                        <MudTd DataLabel="Precio actual">@FormatHelper.FormatCurrency(context.CurrentPrice)</MudTd>
+                        <MudTd DataLabel="Estado">
+                            <MudChip T="string" Size="Size.Small" Color="@ColorSelecter.ColorByStatus(context.Status)">
+                                @context.Status
+                            </MudChip>
+                        </MudTd>
+
+                        <MudTd DataLabel="Acciones">
+                                    <MudButton Size="Size.Small" Variant="Variant.Filled" Color="Color.Primary"
+                                       OnClick="()=>DialogService.ShowViewAuctionDetailDialogAsync(context.Id)">Ver detalles</MudButton>
+                                    <MudButton Size="Size.Small" Variant="Variant.Filled" Color="Color.Primary"
+                                    OnClick="()=>ViewHistoryBids(context.Id)">Ver pujas</MudButton>
+                        </MudTd>
+
+                    </RowTemplate>
+                    <NoRecordsContent>
+                        <MudText Typo="Typo.body2" Color="Color.Secondary">Todavía no hiciste ninguna puja.</MudText>
+                    </NoRecordsContent>
+                    </MudTable>
+                    </MudPaper>
+        </MudItem>
+
+    </MudGrid>
+</MudContainer>
+
+@code {
+    private List<AuctionDto> auctions = new List<AuctionDto>();
+    private List<AuctionDto> auctionsUser = new List<AuctionDto>();
+
+    protected override async Task OnInitializedAsync()
+    {
+        auctions= await AuctionService.GetAuctionByUser();
+        auctionsUser= auctions.Where(s => s.Status==StatusAuction.Finished && s.SellerId!=null).ToList();
+    }
+    private decimal TotalMoney()
+    {
+        var total = auctionsUser.Sum(s => s.CurrentPrice);
+        return total;
+    }
+    private int AuctionsSold()
+    {
+        var count = auctionsUser.Count;
+        return count;
+    }
+    private async Task Action(AuctionDto auction)
+    {
+        if (auction.Status ==StatusAuction.Active)
+        {
+            GoToHallAuction(auction.Id);
+        }
+        else
+        {
+            await DialogService.ShowViewAuctionDetailDialogAsync(auction.Id);
+        }
+    }
+    private string TextAction(string result) => result switch
+    {
+        StatusAuction.Active => "Ir a Subasta",
+        _ => "Ver Detalle"
+    };
+    private void GoToHallAuction(int auctionId)
+    {
+        _nav.NavigateTo($"/sala-subasta/{auctionId}");
+    }
+    private async Task ViewHistoryBids(int auctionId)
+    {
+        var parameters = new DialogParameters<HistoryBidsDialog>
+        {
+            {x => x.AuctionId, auctionId}
+        };
+        var options = new DialogOptions { MaxWidth = MaxWidth.Medium, FullWidth = true, CloseButton=true };
+        await DialogService.ShowAsync<HistoryBidsDialog>("Historial de pujas", parameters, options);
+    }
+}

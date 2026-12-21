@@ -1,0 +1,58 @@
+﻿@using SubastasYa.Services.Notifications
+@using SubastasYa.Components.Notifications
+@inherits LayoutComponentBase
+@inject AuthenticationStateProvider AuthenticationStateProvider
+
+@inject NotificationStateService NotificationStateService
+<MudThemeProvider @bind-IsDarkMode="_isDarkMode" />
+<MudPopoverProvider />
+<MudDialogProvider />
+<MudSnackbarProvider />
+
+
+<MudLayout>
+        <NavBar OnToggleDrawer="ToggleDrawer" @bind-IsDarkMode="_isDarkMode"></NavBar>
+        <NotificationToast />
+    <MudDrawer @bind-Open="_drawerOpen" Elevation="1">
+        <AuthorizeView><Authorized><SideBar /></Authorized></AuthorizeView>
+        
+    </MudDrawer>
+
+    <MudMainContent>
+        <div class="page-wrapper">
+            <div class="page-content">
+            @Body
+            </div>
+        <footer class="app-footer">
+        <MudText Typo="Typo.body2"> © 2026 SubastaYa - Creado por Facundo Abregú  </MudText>
+        <MudIcon Icon="@Icons.Custom.Brands.GitHub"></MudIcon>
+                <MudIcon Icon="@Icons.Custom.Brands.MudBlazor" Style="margin-left:30px"></MudIcon>
+
+        </footer>
+        </div>
+    </MudMainContent>
+</MudLayout>
+@code{
+    private bool _isDarkMode;
+    private bool _drawerOpen = false;
+    private void ToggleDrawer()
+    {
+        _drawerOpen =!_drawerOpen;
+    }
+    protected override async Task OnInitializedAsync()
+    {
+        var authState = await AuthenticationStateProvider.GetAuthenticationStateAsync();
+        if(authState.User.Identity?.IsAuthenticated == true)
+        {
+            await NotificationStateService.InitializeAsync();
+
+            Console.WriteLine("usuario autenticado");
+            Console.WriteLine($"notificaciones cargadas {NotificationStateService.NotificationCount} ");
+
+            foreach(var notification in NotificationStateService.ListNotification)
+            {
+                Console.WriteLine($"id; {notification.Id} titulo {notification.Title} message {notification.Message}");
+            }
+        }
+    }
+}

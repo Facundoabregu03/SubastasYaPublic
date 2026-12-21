@@ -1,0 +1,106 @@
+﻿@using Microsoft.AspNetCore.Authorization
+@using Microsoft.AspNetCore.Components.Authorization
+@using SubastasYa.Components.Notifications
+@inject NavigationManager NavigationManager
+<AuthorizeView>
+    <Authorized>
+    <MudAppBar Elevation="1">
+
+        <MudIconButton Icon="@Icons.Material.TwoTone.Menu"
+                       Color="Color.Inherit"
+                       Edge="Edge.Start"
+                       OnClick="@OnToggleDrawer" />
+
+        <MudText Typo="Typo.h5" Color="Color.Inherit" Class="ml-3 app-title">
+                <MudLink Href="/" Color="Color.Inherit" Underline="Underline.None">Subastas <strong>Ya</strong></MudLink>
+            </MudText>
+
+        <MudSpacer />
+
+        <div class="search-box">
+
+                <MudTextField T="string" Class="search-input" AdornmentIcon="@Icons.Material.Filled.Search" Variant="Variant.Filled" Style="max-height:40px; text-align:center" @bind-Value="auctionTitle"></MudTextField>
+
+            <MudButton Variant="Variant.Filled"
+                       Color="Color.Inherit"
+                           OnClick="SearchAuctionAsync"
+                       Class="search-btn"
+                       Style="color:#fff"
+            >
+                <MudIcon Icon="@Icons.Material.TwoTone.Search" Color="Color.Inherit"></MudIcon>
+            </MudButton>
+
+        </div>
+
+        
+  
+            <MudSpacer></MudSpacer>
+                      <MudToggleIconButton Toggled="IsDarkMode" Icon="@Icons.Material.TwoTone.DarkMode" ToggledIcon="@Icons.Material.TwoTone.WbSunny" Color="Color.Inherit" ToggledChanged="IsDarkModeChanged"></MudToggleIconButton> 
+            <MudButton Variant="Variant.Filled"
+                       Color="Color.Primary"
+                       Class="search-btn create-btn"
+                       Href="crear-subasta">
+                <MudIcon Icon="@Icons.Material.TwoTone.Add"></MudIcon>
+                <span class="d-none d-sm-inline">Subasta</span>
+            </MudButton>
+            <NotificationsDropDown />
+            <MudMenu Icon="@Icons.Material.TwoTone.AccountCircle"
+                     Color="Color.Inherit">
+
+                <MudMenuItem Href="/perfil"
+                             ForceLoad
+                             Icon="@Icons.Material.TwoTone.AccountBox"
+                             IconColor="Color.Primary"
+                             Label="Perfil" />
+
+                <form method="post" action="/auth/logout">
+                    <button type="submit" class="mud-menu-item">
+                        <MudIcon Icon="@Icons.Material.TwoTone.Logout"
+                                 Color="Color.Primary" />
+                        <span>Cerrar sesión</span>
+                    </button>
+                </form>
+
+
+            </MudMenu>
+    </MudAppBar>
+    </Authorized>
+    <NotAuthorized>
+
+        <MudAppBar Elevation="1">
+
+
+            <MudText Typo="Typo.h5" Color="Color.Inherit" Class="ml-3">
+               <MudLink Href="/" Color="Color.Inherit" Underline="Underline.None">Subastas <strong>Ya</strong></MudLink>
+            </MudText>
+            <MudSpacer />            <MudSpacer />
+            <MudToggleIconButton Toggled="IsDarkMode" Icon="@Icons.Material.TwoTone.DarkMode" ToggledIcon="@Icons.Material.TwoTone.WbSunny" Color="Color.Inherit" ToggledChanged="IsDarkModeChanged"></MudToggleIconButton>
+
+            <MudButton Href="/login" Class="me-4" Variant="Variant.Filled" Color="Color.Primary" Style="color:#fff"><MudIcon Icon="@Icons.Material.TwoTone.Login"></MudIcon><span class="d-none d-sm-inline">Iniciar sesion </span></MudButton>
+            <MudButton Href="/register" Variant="Variant.Filled" Color="Color.Primary" Style="color:#fff"><MudIcon Icon="@Icons.Material.TwoTone.HowToReg"></MudIcon><span class="d-none d-sm-inline">Registrarse</span> </MudButton>
+
+        </MudAppBar>
+    </NotAuthorized>
+  
+</AuthorizeView>
+
+
+
+@code {
+
+    [Parameter]
+    public EventCallback OnToggleDrawer { get; set; }
+
+    [Parameter]
+    public bool IsDarkMode { get; set; }
+    [Parameter]
+    public EventCallback<bool> IsDarkModeChanged { get; set; }
+    private string auctionTitle = "";
+
+    private void SearchAuctionAsync()
+    {
+        var search = Uri.EscapeDataString(auctionTitle.Trim());
+        var url = string.IsNullOrWhiteSpace(auctionTitle) ? "/subastas" : $"/subastas?title={search}";
+        NavigationManager.NavigateTo(url);
+    }
+}

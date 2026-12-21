@@ -1,0 +1,68 @@
+﻿@using MudBlazor.Charts
+@using SubastasYa.Models.Notifications
+@inject NotificationStateService NotificationStateService 
+@inject NavigationManager NavigationManager
+@implements IDisposable
+
+<MudMenu AnchorOrigin="Origin.BottomRight" TransformOrigin="Origin.TopRight" Dense="true">
+    <ActivatorContent Context="menuContext">
+        <MudBadge Content="@NotificationStateService.NotificationCount" Color="Color.Error" Overlap=true Bordered="true" Visible="@(NotificationStateService.NotificationCount > 0)">
+            <MudIconButton Icon="@Icons.Material.TwoTone.Notifications" Color="Color.Inherit" Size="Size.Medium" AriaLabel="Notifications" OnClick="@menuContext.ToggleAsync" />
+        </MudBadge>
+    </ActivatorContent>
+    <ChildContent>
+        <MudPaper Width="300px" MaxHeight="420px" Class="overflow-y-auto">
+            <MudStack Row="true" AlignItems="AlignItems.Center" Justify="Justify.SpaceBetween" Class="pa-3">
+                <MudText Typo="Typo.subtitle1"><b>Notificaciones</b></MudText>
+                <MudChip T="string" Size="Size.Small" Color="Color.Primary">@NotificationStateService.NotificationCount sin leer</MudChip>
+
+            </MudStack>
+            <MudDivider/>
+
+            @if (!NotificationStateService.ListNotification.Any())
+            {
+                <MudStack AlignItems="AlignItems.Center" Justify="Justify.Center" Class="pa-5">
+                    <MudIcon Icon="@Icons.Material.TwoTone.NotificationsNone" Size="Size.Medium" Color="Color.Secondary"/>
+                    <MudText Typo="Typo.body2" Color="Color.Secondary">No hay notificaciones por leer</MudText>
+                </MudStack>
+            }
+            else
+            {
+                foreach(var notification in NotificationStateService.ListNotification.OrderByDescending(n=> n.CreatedAt))
+                {
+                    <MudMenuItem OnClick="@(()=>OpenNotifyAsync(notification))">
+                        <MudStack AlignItems="AlignItems.Center" Spacing="2" Class="py-2">
+                            <MudIcon Icon="@IconSelectorByNotification.GetIcon(notification.Type)"></MudIcon>
+                            <MudStack Spacing="1" Style="min-width:0">
+                            <MudText Typo="Typo.body2"><b>@notification.Title</b></MudText>
+                            <MudText Typo="Typo.caption" Color="Color.Secondary">@notification.Message</MudText>
+                            <MudText Typo="Typo.caption" Color="Color.Secondary">@FormatHelper.FormatDate(notification.CreatedAt)</MudText>
+                        </MudStack>
+                            <MudIcon Icon="@Icons.Material.Filled.Circle" Color="Color.Primary" Size="Size.Medium" />
+                        </MudStack>
+                    </MudMenuItem>
+                    <MudDivider/>
+                }
+            }
+        </MudPaper>
+    </ChildContent>
+</MudMenu>
+@code {
+    protected override void OnInitialized()
+    {
+        NotificationStateService.OnChange += HandleNotificationChange;
+    }
+    private void HandleNotificationChange()
+    {
+        _ =InvokeAsync(StateHasChanged);
+    }
+    private async Task OpenNotifyAsync(NotificationDto notificationDto)
+    {
+        await NotificationStateService.MarkAsReadAsync(notificationDto.Id);
+        NavigationManager.NavigateTo($"/sala-subasta/{notificationDto.AuctionId}");
+    }
+    public void Dispose()
+    {
+        NotificationStateService.OnChange -= HandleNotificationChange;
+    }
+}

@@ -1,0 +1,115 @@
+﻿@page "/confirm-email"
+@implements IDisposable
+@inject UserService UserService
+@inject ISnackbar Snackbar
+@inject NavigationManager NavigationManager
+<div class="d-flex justify-center align-center px-4" style="min-height: 80vh;">
+    <MudPaper Class="pa-8 rounded-lg" Elevation="8" Style="width:100%; max-width:450px;">
+        <div class="text-center mb-6">
+            <MudIcon Icon="@Icons.Material.TwoTone.Gavel" Color="Color.Primary" Size="Size.Medium"Class="mb-3" />
+            <MudText Typo="Typo.h4" Color="Color.Primary" Class="mb-2">Subastas <strong>Ya</strong></MudText>
+            <MudText Typo="Typo.h5"Class="mb-6">Confirmar Email</MudText>
+            <MudText Typo="Typo.body1">Ingresa el codigo que enviamos a <strong>@MaskedEmail</strong></MudText>
+
+        </div>
+        <MudTextField T="string" @bind-Value="token" Inmediate="true" AutoFocus="true" Variant="Variant.Outlined"
+        FullWidth=true Label="Codigo de confirmacion" Error="@(errorMessage is not null)" ErrorText="@errorMessage"></MudTextField>
+
+            <MudButton Variant="Variant.Filled" Color="Color.Primary" FullWidth="true" Size="Size.Large"
+            Style="text-transform:none" OnClick="ConfirmMail" Disabled="@(isConfirming|| string.IsNullOrWhiteSpace(token))"> @(isConfirming ? "Confirmando..." :"Confirmar correo")</MudButton>
+            <div class="d-flex flex-column aling-center mt-4">
+                <MudText Typo="Typo.body2">¿No recibiste el correo?</MudText>
+                <MudButton OnClick="ResendConfirmatioEmail" Variant="Variant.Text" style="transform:none"
+                Disabled="@(isSending || secondLeft >0)" Color=" Color.Primary">@(secondLeft>0 ? $"Reenviar en {secondLeft} s": "Reenviar codigo")</MudButton>
+            </div>
+    </MudPaper>
+</div>
+@code {
+    [SupplyParameterFromQuery(Name ="email")]
+    private string? Email{ get; set; }
+    [SupplyParameterFromQuery(Name = "identifier")]
+    private string? Identifier { get; set; }
+    private string? token;
+    private bool isSending;
+    private string? errorMessage;
+    private bool isConfirming;
+    private int secondLeft;
+    private readonly CancellationTokenSource cts = new();
+
+    private string MaskedEmail
+    {
+        get
+        {
+            var at = Email?.IndexOf('@') ?? -1;
+            return at> 0 ? $"{Email![..Math.Min(2, at)]}***{Email[at..]}" : "tu correo";
+        }
+    }
+    private async Task HandleKeyDown(KeyboardEventArgs e)
+    {
+        if (e.Key == "Enter") await ConfirmMail();
+    }
+    private async Task ConfirmMail()
+    {
+        if(isConfirming || string.IsNullOrWhiteSpace(token)) return;
+
+        isConfirming = true;
+        errorMessage=null;
+        try
+        {
+            await UserService.ConfirmMailAsync(token);
+            Snackbar.Add("Correo confirmado correctamente.", Severity.Success);
+            NavigationManager.NavigateTo("/login");
+        }
+        catch(Exception ex)
+        {
+            Snackbar.Add($"Error al confirmar.{ex.Message}", Severity.Error);
+
+        }
+        finally
+        {
+            isConfirming=false;
+        }
+    }
+    private async Task ResendConfirmatioEmail()
+    {
+        if (string.IsNullOrWhiteSpace(Identifier))
+        {
+            Snackbar.Add("EL identificador no se encontro para la confirmacion.", Severity.Warning);
+            return;
+            _ = StartCooldownAsync();
+        }
+        isSending=true;
+        try
+        {
+            await UserService.ResendMailconfirmationAsync(Identifier);
+            Snackbar.Add("Token enviado correctamente.", Severity.Success);
+
+        }
+        catch(Exception ex)
+        {
+            Snackbar.Add($"Error al enviar el token. {ex.Message}", Severity.Error);
+        }
+    }
+    private async Task StartCooldownAsync()
+    {
+        secondLeft=60;
+        using var timer = new PeriodicTimer(TimeSpan.FromSeconds(1));
+        try
+        {
+            while(secondLeft > 0 && await timer.WaitForNextTickAsync(cts.Token))
+            {
+                secondLeft--;
+                await InvokeAsync(StateHasChanged);
+            }
+        }
+        catch (OperationCanceledException)
+        {
+
+        }
+    }
+    public void Dispose()
+    {
+        cts.Cancel();
+        cts.Dispose();
+    }
+}

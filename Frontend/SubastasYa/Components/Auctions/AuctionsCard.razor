@@ -1,0 +1,67 @@
+﻿@using SubastasYa.Models.Auction
+
+
+@inject UriHelper uriHelper;
+@inject AuctionService AuctionService
+
+@if (Auction is not null)
+{
+    <div class="auction-card">
+
+        <div class="auction-image-container">
+
+            <div class="auction-image">
+                @if (!string.IsNullOrEmpty(Auction.ImageUrl))
+                {
+                    <img src="@uriHelper.UriService(Auction.ImageUrl)" alt="@Auction.Title" />
+                }
+                else
+                {
+                    <span>◎</span>
+                }
+            </div>
+
+            <div class="live-indicator">
+                <span></span>
+                EN VIVO
+            </div>
+
+        </div>
+
+        <div class="auction-content">
+
+            <span class="auction-category">
+                SUBASTA
+            </span>
+
+            <h3>
+                @Auction.Title
+            </h3>
+
+            <div class="auction-price">
+
+                <span>Precio actual</span>
+
+                <strong>
+                    $@Auction.CurrentPrice
+                </strong>
+
+            </div>
+
+            <a href="/subasta/@Auction.Id" class="auction-button">
+
+                Ver subasta
+
+            </a>
+
+        </div>
+
+    </div>
+}
+
+@code {
+    [Parameter, EditorRequired]
+    public AuctionDto? Auction { get; set; }
+
+    
+}

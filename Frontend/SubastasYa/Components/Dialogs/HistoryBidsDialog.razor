@@ -1,0 +1,38 @@
+﻿@using SubastasYa.Models.Bid
+
+@inject BidService BidService
+<MudDialog>
+    <DialogContent>
+        <MudText Typo="Typo.h6" Class="mb-3">Mis pujas</MudText>
+
+        <MudTable Items="bids" Hover="true" Dense="true" Elevation="0"
+                  FixedHeader="true" Style="max-height: calc(100vh - 400px); overflow-y: auto;">
+            <HeaderContent>
+                <MudTh>Usuario</MudTh>
+                <MudTh>Fecha de puja</MudTh>
+                <MudTh>Monto</MudTh>
+            </HeaderContent>
+            <RowTemplate>
+                <MudTd DataLabel="Titulo">@context.Username</MudTd>
+                <MudTd DataLabel="Fecha de puja">@FormatHelper.FormatDate(context.BidDate)</MudTd>
+                <MudTd DataLabel="Monto">@FormatHelper.FormatCurrency(context.Amount)</MudTd>
+            </RowTemplate>
+            <NoRecordsContent>
+                <MudText Typo="Typo.body2" Color="Color.Primary">Todavía no hay ninguna puja realizada.</MudText>
+            </NoRecordsContent>
+        </MudTable>
+    </DialogContent>
+</MudDialog>
+
+@code {
+    [CascadingParameter] IMudDialogInstance MudDialog { get; set; } = default!;
+    [Parameter] public int AuctionId { get; set; }
+
+    private List<BidDto> bids = new List<BidDto>();
+    protected override async Task OnInitializedAsync()
+    {
+        bids= await BidService.GetBidByAuctionId(AuctionId);
+    }
+    private void Close() => MudDialog.Close();
+
+}

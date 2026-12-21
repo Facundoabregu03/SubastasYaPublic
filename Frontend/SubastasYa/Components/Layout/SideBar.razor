@@ -1,0 +1,85 @@
+﻿@using SubastasYa.Models.User
+@inject UserService UserService
+<div class="sidebar-wrapper">
+    <div class="sidebar-header">
+        <MudStack AlignItems="AlignItems.Center" Spacing="1" Class="mb-6">
+        <MudAvatar Color="Color.Primary" Size="Size.Large">
+            <MudIcon Icon="@Icons.Material.Filled.Gavel" Size="Size.Large" />
+        </MudAvatar>        
+        <MudText Typo="Typo.h6" Color="Color.Primary"> Subastas <strong>Ya</strong></MudText>
+        </MudStack>
+    </div>
+    <div class="sidebar-links">
+    <MudNavMenu>
+            <MudDivider DividerType="DividerType.Middle" Class="my-3" Light></MudDivider>
+
+            <MudNavLink Href="/" Match="NavLinkMatch.All" Icon="@Icons.Material.TwoTone.Home" IconColor="Color.Primary">Inicio</MudNavLink>
+
+            <MudNavLink Href="/subastas" Match="NavLinkMatch.All" Icon="@Icons.Material.TwoTone.Gavel" IconColor="Color.Primary">Subastas</MudNavLink>
+
+            <MudDivider DividerType="DividerType.Middle" Class="my-3" Light></MudDivider>
+
+            @* <MudNavLink Href="/mis-favoritos" Match="NavLinkMatch.All" Icon="@Icons.Material.TwoTone.Favorite">Favoritos</MudNavLink> *@
+            <MudNavLink Href="/mis-pujas" Match="NavLinkMatch.All" Icon="@Icons.Material.TwoTone.AttachMoney" IconColor="Color.Primary">Mis pujas</MudNavLink>
+
+            <MudNavLink Href="/mis-subastas" Match="NavLinkMatch.All" Icon="@Icons.Material.TwoTone.Inventory2" IconColor="Color.Primary">Mis subastas</MudNavLink>
+
+            <MudNavLink Href="/mi-billetera" Match="NavLinkMatch.All" Icon="@Icons.Material.TwoTone.CreditCard" IconColor="Color.Primary">Mi billetera</MudNavLink>
+
+
+    </MudNavMenu>
+    </div>
+        <MudNavMenu>
+        @* <MudDivider DividerType="DividerType.Middle" Class="my-3" Light></MudDivider> *@
+
+            @* <MudNavLink Href="Configuration" Icon="@Icons.Material.TwoTone.Settings">Configuration</MudNavLink> *@
+        <MudDivider DividerType="DividerType.Middle" Class="my-3" Light>Settings</MudDivider>
+
+
+        </MudNavMenu>
+    <div class="sidebar-user">
+
+        <MudAvatar Color="Color.Primary" Size="Size.Medium">@GetIniciales()</MudAvatar>
+        <div class="sidebar-user-info">
+            <MudText Typo="Typo.body1" Class="sidebar-user-name">@(userMeDto?.Name ?? "Usuario")</MudText>
+            <MudText Typo="Typo.caption" Class="sidebar-user-mail">Usuario</MudText>
+        </div>
+        <MudMenu Icon="@Icons.Material.TwoTone.MoreVert"
+                 Color="Color.Inherit">
+
+            <MudMenuItem Href="/perfil"
+                         ForceLoad
+                         Icon="@Icons.Material.TwoTone.AccountBox"
+                         IconColor="Color.Primary"
+                         Label="Perfil" />
+
+            <form method="post" action="/auth/logout">
+                <button type="submit" class="mud-menu-item">
+                    <MudIcon Icon="@Icons.Material.TwoTone.Logout"
+                             Color="Color.Primary" />
+                    <span>Cerrar sesión</span>
+                </button>
+            </form>
+
+            <MudDivider Class="my-3"></MudDivider>
+        </MudMenu>
+    </div>
+</div>
+
+@code{
+    private UserMeDto? userMeDto;
+    
+
+    protected override async Task OnInitializedAsync()
+    {
+        userMeDto= await UserService.GetMeAsync();
+    }
+    private string GetIniciales()
+    {
+        if (userMeDto is null) return "U";
+        else
+        {
+            return $"{userMeDto!.Name.FirstOrDefault()}{userMeDto.LastName.FirstOrDefault()}".ToUpper();
+        }
+    }
+}

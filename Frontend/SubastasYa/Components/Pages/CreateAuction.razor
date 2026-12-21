@@ -1,0 +1,246 @@
+﻿@page "/crear-subasta"
+@rendermode InteractiveServer
+@using Microsoft.AspNetCore.Authorization
+@using SubastasYa.Models.Auction
+@using SubastasYa.Models.Category
+@inject CategoryService CategoryService
+@inject AuctionService AuctionService
+@inject ISnackbar Snackbar
+@attribute [Authorize]
+
+<PageTitle>Crear subasta</PageTitle>
+
+<MudContainer MaxWidth="MaxWidth.Medium" Class="my-8">
+    <MudPaper Elevation="4" Class="pa-6 pa-sm-10 rounded-xl">
+
+        <MudStack AlignItems="AlignItems.Center" Spacing="1" Class="mb-6">
+            <MudAvatar Color="Color.Primary" Size="Size.Large">
+                <MudIcon Icon="@Icons.Material.Filled.Gavel" Size="Size.Large" />
+            </MudAvatar>
+            <MudText Typo="Typo.h4" Class="font-weight-bold">Crear subasta</MudText>
+            <MudText Typo="Typo.body2" Color="Color.Secondary">
+                Completá los datos para publicar tu producto
+            </MudText>
+        </MudStack>
+
+        <MudForm @ref="form" @bind-IsValid="formValidate">
+
+            <MudText Typo="Typo.subtitle1" Class="font-weight-bold mb-2">Información del producto</MudText>
+            <MudGrid Spacing="3">
+                <MudItem xs="12" sm="8">
+                    <MudTextField @bind-Value="title" Label="Título" Variant="Variant.Outlined"
+                                  Required="true" RequiredError="El título es obligatorio"
+                                  MaxLength="100" Counter="100"
+                                  Adornment="Adornment.Start" AdornmentIcon="@Icons.Material.Filled.Title" />
+                </MudItem>
+                <MudItem xs="12" sm="4">
+                    <MudSelect T="int" @bind-Value="categoryId" Label="Categoría" Variant="Variant.Outlined"
+                               Required="true" RequiredError="Elegí una categoría"
+                               AdornmentIcon="@Icons.Material.Filled.Category">
+                        @foreach (var cat in Categories)
+                        {
+                            <MudSelectItem T="int" Value="@cat.Id">@cat.Name</MudSelectItem>
+                        }
+                    </MudSelect>
+                </MudItem>
+                <MudItem xs="12">
+                    <MudTextField @bind-Value="description" Label="Descripción" Variant="Variant.Outlined"
+                                  Lines="4" AutoGrow="true" MaxLines="8"
+                                  Required="true" RequiredError="La descripción es obligatoria"
+                                  MaxLength="1000" Counter="1000" />
+                </MudItem>
+            </MudGrid>
+
+            <MudDivider Class="my-6" />
+
+            <MudText Typo="Typo.subtitle1" Class="font-weight-bold mb-2">Precios</MudText>
+            <MudGrid Spacing="3">
+                <MudItem xs="12" sm="6">
+                    <MudNumericField T="decimal" @bind-Value="basePrice" Label="Precio base"
+                                     Variant="Variant.Outlined" Min="0" Format="N2"
+                                     HideSpinButtons="true"
+                                     Adornment="Adornment.Start" AdornmentIcon="@Icons.Material.Filled.AttachMoney"
+                                     HelperText="Desde dónde arrancan las pujas" />
+                </MudItem>
+                <MudItem xs="12" sm="6">
+                    <MudNumericField T="decimal" @bind-Value="minimumIncrement" Label="Incremento mínimo"
+                                     Variant="Variant.Outlined" Min="0" Format="N2"
+                                     HideSpinButtons="true"
+                                     Adornment="Adornment.Start" AdornmentIcon="@Icons.Material.Filled.TrendingUp"
+                                     HelperText="Mínimo que debe superar cada puja" />
+                </MudItem>
+            </MudGrid>
+
+            <MudDivider Class="my-6" />
+
+            <MudText Typo="Typo.subtitle1" Class="font-weight-bold mb-2">Duración</MudText>
+            <MudGrid Spacing="3">
+                <MudItem xs="12" sm="6">
+                    <MudPaper Outlined="true" Class="pa-4 rounded-lg">
+                        <MudText Typo="Typo.caption" Color="Color.Primary" Class="mb-2">
+                            <MudIcon Icon="@Icons.Material.Filled.PlayCircle" Size="Size.Small" /> Inicio
+                        </MudText>
+                        <MudStack Spacing="2">
+                            <MudDatePicker Label="Fecha de inicio" @bind-Date="startDate"
+                                           Variant="Variant.Outlined" Editable="true" ImmediateText="true"
+                                           DateFormat="dd/MM/yyyy" MinDate="DateTime.Today"
+                                           Placeholder="dd/MM/aaaa" />
+                            <MudTimePicker Label="Hora de inicio" @bind-Time="startHour"
+                                           Variant="Variant.Outlined" Editable="true" AmPm="false"
+                                           Required="true" RequiredError="Elegí una hora" />
+                        </MudStack>
+                    </MudPaper>
+                </MudItem>
+                <MudItem xs="12" sm="6">
+                    <MudPaper Outlined="true" Class="pa-4 rounded-lg">
+                        <MudText Typo="Typo.caption" Color="Color.Error" Class="mb-2">
+                            <MudIcon Icon="@Icons.Material.Filled.StopCircle" Size="Size.Small" /> Finalización
+                        </MudText>
+                        <MudStack Spacing="2">
+                            <MudDatePicker Label="Fecha de fin" @bind-Date="finishDate"
+                                           Variant="Variant.Outlined" Editable="true" ImmediateText="true"
+                                           DateFormat="dd/MM/yyyy" MinDate="DateTime.Today"
+                                           Placeholder="dd/MM/aaaa" />
+                            <MudTimePicker Label="Hora de fin" @bind-Time="finishHour"
+                                           Variant="Variant.Outlined" Editable="true" AmPm="false"
+                                           Required="true" RequiredError="Elegí una hora" />
+                        </MudStack>
+                    </MudPaper>
+                </MudItem>
+            </MudGrid>
+
+            <MudDivider Class="my-6" />
+
+            <MudText Typo="Typo.subtitle1" Class="font-weight-bold mb-2">Imagen</MudText>
+            <MudFileUpload T="IBrowserFile" @bind-Files="image" Accept=".png, .jpg, .jpeg">
+                
+                    <MudPaper Outlined="true" Class="pa-6 rounded-lg d-flex flex-column align-center"
+                              Style="border-style: dashed; cursor: pointer;">
+                        <MudIcon Icon="@Icons.Material.Filled.CloudUpload" Size="Size.Large" Color="Color.Primary" />
+                        <MudText Typo="Typo.body1" Class="mt-2">
+                            @(image is null ? "Hacé clic para seleccionar una imagen" : "Cambiar imagen")
+                        </MudText>
+                        <MudText Typo="Typo.caption" Color="Color.Secondary">PNG, JPG o JPEG</MudText>
+                    </MudPaper>
+                
+            </MudFileUpload>
+
+            @if (image is not null)
+            {
+                <MudChip T="string" Color="Color.Success" Icon="@Icons.Material.Filled.Image"
+                         OnClose="@(() => image = null)" Class="mt-3">
+                    @image.Name (@(image.Size / 1024) KB)
+                </MudChip>
+            }
+
+        </MudForm>
+
+        <MudButton Variant="Variant.Filled" Color="Color.Primary" Size="Size.Large"
+                   FullWidth="true" Class="mt-8 rounded-lg"
+                   StartIcon="@Icons.Material.Filled.Check"
+                   Disabled="@loading" OnClick="CreateAuctions">
+            @if (loading)
+            {
+                <MudProgressCircular Size="Size.Small" Indeterminate="true" Class="me-2" />
+                <span>Creando...</span>
+            }
+            else
+            {
+                <span>Crear subasta</span>
+            }
+        </MudButton>
+
+    </MudPaper>
+</MudContainer>
+
+@code {
+    private MudForm form;
+    private bool formValidate;
+    private bool loading;
+
+    private string title;
+    private string description;
+    private decimal basePrice;
+    private decimal minimumIncrement;
+    private DateTime? startDate = DateTime.Today;
+    private DateTime? finishDate = DateTime.Today;
+    private TimeSpan? startHour;
+    private TimeSpan? finishHour;
+    private List<CategoryDto> Categories = new();
+    private int categoryId;
+    private IBrowserFile image;
+    public const long MaxImageSize = 5 * 1024 * 1024;
+    protected override async Task OnInitializedAsync()
+    {
+        Categories = await CategoryService.GetAllCategories();
+    }
+
+    private async Task CreateAuctions()
+    {
+        await form.Validate();
+
+        if (!formValidate)
+        {
+            Snackbar.Add("Revisá los campos marcados.", Severity.Warning);
+            return;
+        }
+        if (image is null)
+        {
+            Snackbar.Add("Seleccioná una imagen para la subasta.", Severity.Warning);
+            return;
+        }
+        if (startDate is null || finishDate is null)
+        {
+            Snackbar.Add("Completá las fechas de inicio y fin.", Severity.Warning);
+            return;
+        }
+
+        var start = startDate.Value.Date + startHour.GetValueOrDefault();
+        var finish = finishDate.Value.Date + finishHour.GetValueOrDefault();
+
+        if (finish <= start)
+        {
+            Snackbar.Add("La fecha de fin debe ser posterior a la de inicio.", Severity.Warning);
+            return;
+        }
+        if (image.Size > MaxImageSize)
+        {
+            Snackbar.Add("La imagen no pueAuctionrar los 5 MB.", Severity.Warning);
+            return;
+        }
+        var request = new CreateAuctionRequest
+        {
+            Title= title,
+            Description = description,
+            BasePrice = basePrice,
+            MinimumIncrement = minimumIncrement,
+            StartDate = start,
+            FinishDate = finish,
+            CategoryId = categoryId,
+            Image = image
+        };
+
+        loading = true;
+        try
+        {
+            await AuctionService.AddAsync(request);
+            Snackbar.Add("Subasta creada correctamente", Severity.Success);
+        }
+        catch (ApiException ex)
+        {
+            Snackbar.Add(ex.Message, Severity.Error);
+        }
+        catch (HttpRequestException)
+        {
+            Snackbar.Add("No se pudo conectar con el servidor. Intentá de nuevo.", Severity.Error);
+        }
+        catch (IOException ex)
+        {
+            Snackbar.Add(ex.Message, Severity.Error);
+        }
+        finally
+        {
+            loading = false;
+        }
+    }
+}

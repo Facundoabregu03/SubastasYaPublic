@@ -1,0 +1,165 @@
+﻿@page "/"
+@rendermode InteractiveServer
+@implements IDisposable
+@using System.Globalization
+@using SubastasYa.Models.Auction
+@using SubastasYa.Models.User
+@using SubastasYa.Components.Auctions
+@using SubastasYa.Components.Dialogs
+@using SubastasYa.Models.Common
+@inject AuctionService AuctionService
+@inject UserService UserService
+@inject NavigationManager Nav
+@inject IDialogService DialogService
+@inject AuctionHubService AuctionHubService
+
+ 
+@if (isLoading)
+{
+    <div class="home-page">
+    <SubastasYa.Components.Skeleton.HomeSkeleton></SubastasYa.Components.Skeleton.HomeSkeleton>
+    </div>
+}
+else
+{
+    <div class="home-page">
+        <MudContainer Class="mt-16 px-8 mb-5" MaxWidth="MaxWidth.False">
+            <MudGrid>
+                <MudItem xs="12" sm="6" md="4">
+                    <MudPaper Elevation="2" Class="home-card home-card-wallet">
+                        <MudIcon Icon="@Icons.Material.TwoTone.AccountBalanceWallet" Size="Size.Large" Color="Color.Primary" />
+
+                            <MudText Typo="Typo.h4" Color="Color.Primary"> Hola, <strong>@(userMeDto==null ? "Cliente" : userMeDto.Name)</strong>  👋</MudText>
+
+                        <MudText Color="Color.Primary">Cargá saldo y empezá a pujar por lo que te gusta.</MudText>
+                    </MudPaper>
+                </MudItem>
+
+                <MudItem xs="12" sm="6" md="4">
+                    <MudPaper Elevation="2" Class="home-card home-card-live">
+                        <span class="live-badge"><span class="live-dot"></span> EN VIVO</span>
+                        <MudText Typo="Typo.h4" Color="Color.Error"> Subastas en vivo y en directo</MudText>
+                        <MudText Color="Color.Error">Puja en tiempo real por el producto que deseas.</MudText>
+                    </MudPaper>
+                </MudItem>
+
+                <MudItem xs="12" sm="12" md="4">
+                    <MudPaper Elevation="2" Class="home-card home-card-contact">
+                        <MudIcon Icon="@Icons.Material.TwoTone.SupportAgent" Size="Size.Large" Color="Color.Info" />
+                        <MudText Typo="Typo.h4" Color="Color.Info">¿Necesitas Ayuda?</MudText>
+                        <MudText Color="Color.Info">Escribinos y te responedemos a la brevedad</MudText>
+                        <div class="contact-links">
+                            <MudIconButton Icon="@Icons.Custom.Brands.WhatsApp" Href="https://wa.me/5491100000000" Target="_blank" Color="Color.Info" />
+                            <MudIconButton Icon="@Icons.Material.TwoTone.Email" Href="mailto:contacto@subastaya.com" Color="Color.Info" />
+                            <MudIconButton Icon="@Icons.Material.TwoTone.Phone" Href="tel:+5491100000000" Color="Color.Info" />
+                        </div>
+                    </MudPaper>
+                </MudItem>
+                <MudItem xs="12" sm="6">
+                    <MudGrid>
+                        @foreach (var auction in auctions.Take(2))
+                        {
+                                <MudItem xs="12">
+                                <MudPaper Elevation="2" Class="pa-4" Style="min-height: 200px;">
+                                    <AuctionCardHome
+                                        image="@auction.ImageUrl"
+                                        title="@auction.Title"
+                                        description="@auction.Description"
+                                        status="@auction.Status"
+                                                         currentPrice="@auction.CurrentPrice"
+                                                         remainingTime="@TimeRemainingHelper.TimeRemaining(auction.FinishDate)"
+                                                         ViewAuction="() => DialogService.ShowViewAuctionDetailDialogAsync(auction.Id)">
+                                                     </AuctionCardHome>
+                                </MudPaper>
+                            </MudItem>
+                        }
+
+                    </MudGrid>
+                </MudItem>
+                <MudItem xs="12" sm="6" Class="d-flex">
+                    <MudPaper Elevation="2" Class="ranking-card">
+                            <div class="ranking-header">
+                            <MudIcon Icon="@Icons.Material.Filled.Timer" Color="Color.Error" />
+                            <MudText Typo="Typo.h4">Subastas ahora mismo:</MudText>
+                            </div>
+                            @for (var i = 0; i < auctions.Count; i++)
+                            {
+                                var s = auctions[i];
+                                <div class="ranking-row">
+                                    <span class="ranking-pos">@(i + 1)</span>
+                                    <div class="ranking-info">
+                                        <span class="ranking-title">@s.Title</span>
+                                        <span class="ranking-price">@FormatHelper.FormatCurrency(s.CurrentPrice)</span>
+
+                                    </div>
+                                    <span class="ranking-time">@TimeRemainingHelper.TimeRemaining(s.FinishDate)</span>
+
+                                    <MudChip T="string" Class="ranking-chip" Size="Size.Small" Color="@ColorSelecter.ColorByStatus(s.Status)">
+                                        @s.Status
+                                    </MudChip>
+                                    @if (s.Status==StatusAuction.Active)
+                                    {
+                                            <MudButton Color="Color.Primary" Class="ranking-btn" Size="Size.Small" Variant="Variant.Filled" Style="border-radius:4px;" Href="@($"/sala-subasta/{@s.Id}")">Pujar</MudButton>
+                                    }
+                                    else
+                                    {
+                                            <MudButton Variant="Variant.Filled" Class="ranking-btn" Color="Color.Info" Size="Size.Small" Style="border-radius:4px;"
+                                                       OnClick="() => DialogService.ShowViewAuctionDetailDialogAsync(s.Id)">Ver detalles</MudButton>
+                                    }
+                                </div>
+                        }
+                  @* } *@
+                </MudPaper>
+            </MudItem>
+            <MudItem xs="12" md="12">
+                <MudPaper Elevation="2" Class="pa-0 overflow-hidden" Style="width: 100%;">
+                    <MudImage Src="src/ChatGPT Image 2 oct 2026, 10_59_01 p.m..png"
+                              Alt="Banner de Subastas"
+                              ObjectFit="ObjectFit.Contain"
+                              Fluid="true"
+                              Style="width: 100%;" />
+                </MudPaper>
+            </MudItem>
+
+            </MudGrid>
+        </MudContainer>
+    </div>
+}
+
+@code {
+    private List<AuctionDto> auctions = new List<AuctionDto>();
+    private DateTime now = DateTime.UtcNow;
+    private UserMeDto? userMeDto;
+    private System.Threading.Timer? timer;
+    private bool isLoading = true;
+
+    protected override async Task OnInitializedAsync()
+    {
+        try
+        {
+            userMeDto = await UserService.GetMeAsync();
+            auctions = await AuctionService.GetAllForHomeAsync();
+            auctions=auctions.OrderBy(s => s.FinishDate).ToList();
+            AuctionHubService.AuctionFinishedNotify +=FinishedAuctionHandler;
+            await AuctionHubService.ConnectAsync();
+        }
+        finally
+        {
+            isLoading = false;
+        }
+
+        timer = new System.Threading.Timer(_ =>InvokeAsync(StateHasChanged),null,1000,1000);
+    }
+    private void FinishedAuctionHandler(int auctionId){
+        _ = InvokeAsync(() =>
+        {
+            auctions.RemoveAll(a => a.Id==auctionId);
+            StateHasChanged();
+        });
+    }
+    public void Dispose()
+    {
+        timer?.Dispose();
+        AuctionHubService.AuctionFinishedNotify -= FinishedAuctionHandler;
+    }
+}
