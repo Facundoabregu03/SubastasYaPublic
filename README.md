@@ -77,8 +77,8 @@ Para conocer en detalle la organización interna del sistema, sus componentes, c
 ### 1. Clonar el repositorio
 
 ```bash
-git clone https://github.com/Facundoabregu03/SubastasYa.git
-cd SubastasYa
+git clone https://github.com/Facundoabregu03/SubastasYaPublic.git
+cd SubastasYaPublic
 ```
 
 ### 2. Configurar las variables de entorno
