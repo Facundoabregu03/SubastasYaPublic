@@ -1,0 +1,41 @@
+name: SubastasYa CI
+
+on:
+  push:
+      branches:
+        - main
+
+  pull_request:
+    branches:
+      - main
+
+  workflow_dispatch:
+
+
+permissions:
+  contents: read
+
+jobs:
+  build-and-test:
+    name: Build and Test
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v6
+
+      - name: Setup .NET
+        uses: actions/setup-dotnet@v6
+        with:
+          dotnet-version: 8.0.x
+
+      - name: Restore dependencies
+        run: dotnet restore SubastasYa.sln
+
+      - name: Build Solution
+        run: dotnet build SubastasYa.sln --configuration Release --no-restore
+
+      - name: Run test
+        run: dotnet test SubastasYa.sln --configuration Release --no-build
+        
+          
