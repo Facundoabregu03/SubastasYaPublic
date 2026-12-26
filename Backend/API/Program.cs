@@ -85,6 +85,8 @@ builder.Services.AddCors(options =>
 });
 builder.Services.Configure<EmailSettings>(builder.Configuration.GetSection("EmailSettings"));
 builder.Services.AddHealthChecks().AddDbContextCheck<AppDbContext>(name: "database", tags: new[] { "ready" });
+
+builder.Services.AddEmailServices(useBrevo: !builder.Environment.IsDevelopment());
 var app = builder.Build();
 
 app.MapHealthChecks("/health/live", new HealthCheckOptions
