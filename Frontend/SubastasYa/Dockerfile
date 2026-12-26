@@ -16,6 +16,7 @@ COPY Backend/Domain/ Backend/Domain/
 
 RUN dotnet publish Frontend/SubastasYa/SubastasYa.csproj -c Release -o /app/publish
 
+COPY Backend/API/wwwroot/seed-images/ /app/publish/wwwroot/seed-images/
 FROM mcr.microsoft.com/dotnet/aspnet:8.0 AS runtime 
 WORKDIR /app 
 COPY --from=build /app/publish . 

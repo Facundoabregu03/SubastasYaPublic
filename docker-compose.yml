@@ -37,6 +37,9 @@ services:
       Jwt__Key: "${JWT_SECRET_KEY}"
       Jwt__Issuer: "${JWT_ISSUER}"
       Jwt__Audience: "${JWT_AUDIENCE}"
+      Brevo__ApiKey: "${BREVO_API_KEY}"
+      Brevo__SenderEmail: "${BREVO_SENDER_EMAIL}"
+      Brevo__SenderName: "${BREVO_SENDER_NAME}"
       EmailSettings__Host: "smtp4dev"
       EmailSettings__Port: "25"
       EmailSettings__SenderName: "SubastasYa"
@@ -81,7 +84,8 @@ services:
         condition: service_healthy
     networks:
       - backend
-  
+    volumes:
+      - api_uploads:/app/wwwroot/uploads:ro  
   smtp4dev:
     image: rnwood/smtp4dev:latest
     container_name: subastasYa-smtp4dev

@@ -12,6 +12,8 @@
 @inject NavigationManager Nav
 @inject IDialogService DialogService
 @inject AuctionHubService AuctionHubService
+@inject UriHelper UriHelper
+
 
  
 @if (isLoading)
@@ -62,7 +64,7 @@ else
                                 <MudItem xs="12">
                                 <MudPaper Elevation="2" Class="pa-4" Style="min-height: 200px;">
                                     <AuctionCardHome
-                                        image="@auction.ImageUrl"
+                                        image="@UriHelper.UriService(auction.ImageUrl)"
                                         title="@auction.Title"
                                         description="@auction.Description"
                                         status="@auction.Status"

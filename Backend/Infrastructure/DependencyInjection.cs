@@ -21,11 +21,22 @@ namespace Infrastructure
             services.AddScoped<IAuditService, AuditService>();
             services.AddScoped<IImageStorageService, ImageStorageService>();
             services.AddScoped<INotificationRepository, NotificationRepository>();
-            services.AddScoped<IEmailService, SmtpEmailService>();
             services.AddScoped<ITokenRepository, TokenRepository>();
             services.AddScoped<ITokenService, TokenService>();
 
 
+            return services;
+        }
+        public static IServiceCollection AddEmailServices(this IServiceCollection services, bool useBrevo)
+        {
+            if (useBrevo)
+            {
+            services.AddHttpClient<IEmailService, BrevoEmailService>(client => { client.BaseAddress= new Uri("https://api.brevo.com/"); });
+            }
+            else 
+            {
+                services.AddScoped<IEmailService, SmtpEmailService>();
+            }
             return services;
         }
     }
