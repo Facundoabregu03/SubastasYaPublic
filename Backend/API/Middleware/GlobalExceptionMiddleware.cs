@@ -24,11 +24,10 @@ namespace API.Middleware
             }
             catch (Exception ex)
             {
-                _logger.LogError(ex, "An unhandled exception has ocurred");
                 await HandleExceptionAsync(context, ex);
             }
         }
-        public async Task HandleExceptionAsync(HttpContext context, Exception exception)
+        private async Task HandleExceptionAsync(HttpContext context, Exception exception)
         {
             int statusCode;
             string message;
@@ -52,22 +51,23 @@ namespace API.Middleware
                     statusCode = StatusCodes.Status403Forbidden;
                     message= forbiddenException.Message;
                     break;
-                case NotFoundException NotFoundException:
+                case NotFoundException notFoundException:
                     statusCode= StatusCodes.Status404NotFound;
-                    message= NotFoundException.Message;
+                    message= notFoundException.Message;
                     break;
                 default:
                     statusCode=StatusCodes.Status500InternalServerError;
-                    message= "Ocurrio un error inesperado";
+                    message= "Ocurrió un error inesperado";
                     break;
             }
             if (statusCode >=500)
             {
-                _logger.LogError(exception, $"Client error: {exception.Message}");
+                _logger.LogError(exception, "Unhandled server error. Method: {Method}, Path: {Path}, StatusCode: {StatusCode}, TraceId: {TraceId}",
+                    context.Request.Method,context.Request.Path,statusCode,context.TraceIdentifier);
             }
-            else
+            else if (statusCode==401 || statusCode==403)
             {
-                _logger.LogWarning($"Client error: {exception.Message}");
+                _logger.LogWarning("Access denied. Method: {Method}, Path: {Path}, StatusCode: {StatusCode}, TraceId: {TraceId}", context.Request.Method, context.Request.Path, statusCode, context.TraceIdentifier);
             }
             context.Response.ContentType="application/json";
             context.Response.StatusCode = statusCode;

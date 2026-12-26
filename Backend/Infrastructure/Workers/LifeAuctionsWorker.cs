@@ -28,11 +28,12 @@ namespace Infrastructure.Workers
             {
                 try
                 {
+                    _logger.LogInformation("Iniciando analisis de ciclo de vida de las subastas.");
                     await ProcessAuctionsAsync(st);
                 }
                 catch (Exception ex)
                 {
-                    _logger.LogError(ex, "Error procesando vencidas");
+                    _logger.LogError(ex, "Error durante el proceso de analisis del ciclo de vida de las subastas.");
                 }
             }
         }
@@ -48,19 +49,20 @@ namespace Infrastructure.Workers
             foreach (var auction in auctionInit)
             {
                 await _mediator.Send(new ActivateAuctionCommand(auction.Id), ct);
-            } 
+            }
 
             var auctionFinish = await _auctionsRepository.GetAuctionsActiveExpiredAsync(ct);
-            
 
-            foreach(var auction in auctionFinish)
+
+            foreach (var auction in auctionFinish)
             {
-                if(auction.CurrentLeaderId is not null)
-                {
-                }
                 await _mediator.Send(new FinishAuctionCommand(auction.Id), ct);
 
             }
+
+            _logger.LogInformation("Proceso de analisis de ciclo de subastas finalizado." +
+                "Subastas iniciadas: {InitCount},"+
+                "Subastas finalizadas: {FinishedCount},", auctionInit.Count, auctionFinish.Count);
         }
     }
 }
