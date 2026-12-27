@@ -110,6 +110,7 @@ using (var scope = app.Services.CreateAsyncScope())
         try
         {
             await dbContext.Database.MigrateAsync();
+            app.Logger.LogInformation("Migracion de Base de Datos aplicada correctamente");
             break;
         }
         catch (Exception ex)
@@ -118,7 +119,7 @@ using (var scope = app.Services.CreateAsyncScope())
 
             app.Logger.LogWarning(
                ex,
-               $"No se pudo conectar a Sql Server. Intentos restantes: {retry}");
+               "No se pudo conectar a Sql Server. Intentos restantes: {Retries}", retry);
 
             if (retry == 0)
                 throw;
@@ -127,6 +128,8 @@ using (var scope = app.Services.CreateAsyncScope())
         }
     }
     await DbSeeder.SeedAsync(dbContext, scope.ServiceProvider.GetRequiredService<IPasswordService>());
+    app.Logger.LogInformation("Seeding de Datos aplicada a la Base de Datos correctamente");
+
 }
 // Configure the HTTP request pipeline.
 
