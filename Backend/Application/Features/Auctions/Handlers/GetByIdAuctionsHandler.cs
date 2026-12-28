@@ -26,11 +26,11 @@ namespace Application.Features.Auctions.Handlers
             var uid = _currentService.Uid;
             var user = uid.HasValue ? await _userRepository.GetByUidAsync(uid.Value, ct): null;
             var auction = await _auctionsRepository.GetByIdAsync(query.AuctionId, ct);
-            if (auction == null) throw new NotFoundException($"No se encontro Subasta con Id: {query.AuctionId}");
+            if (auction is null) throw new NotFoundException($"No se encontro Subasta con Id: {query.AuctionId}");
 
             var auctionDto = _mapper.Map<AuctionDto?>(auction);
 
-            if (user is not null && auction.SellerId==user.Id)
+            if (auctionDto is not null && user is not null && auction.SellerId==user.Id)
             {
                 auctionDto.IsMine=true;
             }

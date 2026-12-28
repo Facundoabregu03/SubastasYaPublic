@@ -55,6 +55,10 @@ namespace API.Middleware
                     statusCode= StatusCodes.Status404NotFound;
                     message= notFoundException.Message;
                     break;
+                case HttpRequestException httpRequestException:
+                    statusCode= StatusCodes.Status502BadGateway;
+                    message= "Error de conexion con un servicio externo.";
+                    break;
                 default:
                     statusCode=StatusCodes.Status500InternalServerError;
                     message= "Ocurrió un error inesperado";

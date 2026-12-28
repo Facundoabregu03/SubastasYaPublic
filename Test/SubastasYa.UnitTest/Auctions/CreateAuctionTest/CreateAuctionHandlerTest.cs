@@ -1,6 +1,7 @@
 ﻿using Application.Features.Auctions.Commands;
 using Application.Features.Auctions.Handlers;
 using Application.Interfaces;
+using Microsoft.Extensions.Logging;
 using Moq;
 
 namespace SubastasYa.UnitTest.Auctions.CreateAuctionTest
@@ -13,13 +14,14 @@ namespace SubastasYa.UnitTest.Auctions.CreateAuctionTest
         private readonly Mock<ICurrentUserService> _mockCurrentUserService= new Mock<ICurrentUserService>();
         private readonly Mock<IImageStorageService> _mockImageStorageService= new Mock<IImageStorageService>();
         private readonly Mock<IAuditService> _mockAuditService= new Mock<IAuditService>();
+        private readonly Mock<ILogger<CreateAuctionHandler>> _mockLogger= new Mock<ILogger<CreateAuctionHandler>>();
 
         private readonly CreateAuctionHandler _handler;
 
         public CreateAuctionHandlerTest()
         {
             _handler = new CreateAuctionHandler(_mockAuctionsRepository.Object, _mockUserRepository.Object, _mockCurrentUserService.Object,
-                _mockImageStorageService.Object, _mockAuditService.Object);
+                _mockImageStorageService.Object, _mockAuditService.Object, _mockLogger.Object);
         }
         private CreateAuctionCommand CreateValidCommand()
         {

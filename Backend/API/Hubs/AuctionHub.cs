@@ -1,6 +1,5 @@
 ﻿using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.SignalR;
-using System.Security.Claims;
 namespace API.Hubs
 {
    
@@ -9,6 +8,7 @@ namespace API.Hubs
         [Authorize]
         public async Task InAuction(int auctionId)
         {
+
             await Groups.AddToGroupAsync(Context.ConnectionId, GroupAuctions(auctionId));
         }
         [Authorize]

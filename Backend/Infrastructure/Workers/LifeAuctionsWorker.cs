@@ -28,10 +28,9 @@ namespace Infrastructure.Workers
             {
                 try
                 {
-                    _logger.LogInformation("Iniciando analisis de ciclo de vida de las subastas.");
                     await ProcessAuctionsAsync(st);
                 }
-                catch (Exception ex)
+                catch (Exception ex) when (st.IsCancellationRequested)
                 {
                     _logger.LogError(ex, "Error durante el proceso de analisis del ciclo de vida de las subastas.");
                 }
@@ -60,9 +59,7 @@ namespace Infrastructure.Workers
 
             }
 
-            _logger.LogInformation("Proceso de analisis de ciclo de subastas finalizado." +
-                "Subastas iniciadas: {InitCount},"+
-                "Subastas finalizadas: {FinishedCount},", auctionInit.Count, auctionFinish.Count);
+            _logger.LogInformation("Proceso de analisis de ciclo de subastas finalizado. Subastas iniciadas: {InitCount}. Subastas finalizadas: {FinishedCount}", auctionInit.Count, auctionFinish.Count);
         }
     }
 }
