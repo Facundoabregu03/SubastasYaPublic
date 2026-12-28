@@ -4,6 +4,7 @@ using Application.Interfaces;
 using Domain.Constants;
 using Domain.Entities;
 using MediatR;
+using Microsoft.Extensions.Logging;
 
 namespace Application.Features.Auctions.Handlers
 {
@@ -15,7 +16,9 @@ namespace Application.Features.Auctions.Handlers
         private readonly INotificationService _notificationService;
         private readonly IBidRepository _bidRepository;
         private readonly INotifierRealTime _notifierRealTime;
-        public FinishAuctionHandler(IAuctionsRepository auctionsRepository, IWalletRepository walletRepository, IAuditService auditService, INotificationService notificationService, IBidRepository bidRepository, INotifierRealTime notifierRealTime)
+        private readonly ILogger<FinishAuctionHandler> _logger;
+        public FinishAuctionHandler(IAuctionsRepository auctionsRepository, IWalletRepository walletRepository, IAuditService auditService,
+         INotificationService notificationService, IBidRepository bidRepository, INotifierRealTime notifierRealTime, ILogger<FinishAuctionHandler> logger)
         {
             _auctionsRepository= auctionsRepository;
             _walletRepository= walletRepository;
@@ -23,9 +26,11 @@ namespace Application.Features.Auctions.Handlers
             _notificationService= notificationService;
             _bidRepository= bidRepository;
             _notifierRealTime= notifierRealTime;
+            _logger=logger;
         }
         public async Task Handle(FinishAuctionCommand command, CancellationToken ct)
         {
+            var now = DateTime.UtcNow;
             var auction = await _auctionsRepository.GetByIdAsync(command.AuctionId, ct);
             if (auction is null) throw new NotFoundException("No se encontro subasta.");
 
@@ -44,6 +49,7 @@ namespace Application.Features.Auctions.Handlers
                     AuctionId = auction.Id
                 };
                 await _notificationService.CreatedAndSendAsync(notificationAuctionDesert, auction.SellerId, ct);
+                _logger.LogInformation("Subasta desierta. Identificador de subasta:{AuctionId}. Identificador de vendedor: {SellerId}. Fecha de finalización: {FinishedAt}",auction.Id, auction.SellerId,now);
                 return;
             }
 
@@ -65,7 +71,7 @@ namespace Application.Features.Auctions.Handlers
                 AuctionId = auction.Id,
                 SellerId = seller.UserId,
                 BuyerId = buyer.UserId,
-                SaleDate= DateTime.UtcNow,
+                SaleDate= now,
                 Amount = amount
             };
 
@@ -76,7 +82,7 @@ namespace Application.Features.Auctions.Handlers
                     WalletId = seller.Id,
                     Type = TypeTransaction.Charge,
                     Amount = amount,
-                    TransactionDate = DateTime.UtcNow,
+                    TransactionDate = now,
                     AuctionId = auction.Id
                 },
                 new TransactionLedger
@@ -84,7 +90,7 @@ namespace Application.Features.Auctions.Handlers
                     WalletId = buyer.Id,
                     Type = TypeTransaction.Pay,
                     Amount = amount,
-                    TransactionDate = DateTime.UtcNow,
+                    TransactionDate = now,
                     AuctionId = auction.Id
                 }
             };
@@ -92,6 +98,7 @@ namespace Application.Features.Auctions.Handlers
             await _auctionsRepository.FinishAuctionAsync(auction, buyer, seller, sale, transactions, ct);
             await _auditService.LogAsync(EntityLogs.Auction, auction.Id, ActionLog.FinishedAuction, null, new { Buyer = buyer.Id, Amount = amount }, ct);
             await _auditService.LogAsync(EntityLogs.Wallet, seller.Id, ActionLog.BalanceCreditBySale, auction.SellerId, new { FinishDate = auction.FinishDate, Auction = auction.Id }, ct);
+            _logger.LogInformation("Subasta finalizada correctamente. Identificador de subasta: {AuctionId}. Identificador del ganador: {BuyerId}. Identificador del vendedor: {SellerId}. Monto final de la subasta: {Amount}. Fecha de la venta: {DateSale}", auction.Id, buyer.Id, seller.Id, amount, now);
             await _notifierRealTime.NotifyAuctionFinished(auction.Id, ct);
             var notificationFinished = new Notification
             {

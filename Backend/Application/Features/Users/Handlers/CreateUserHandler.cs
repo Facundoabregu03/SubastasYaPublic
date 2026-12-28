@@ -4,6 +4,7 @@ using Application.Interfaces;
 using Application.Features.Users.Commands;
 using Application.Common.Exceptions;
 using Domain.Constants;
+using Microsoft.Extensions.Logging;
 
 namespace Application.Features.Users.Handlers
 {
@@ -13,15 +14,14 @@ namespace Application.Features.Users.Handlers
         private readonly IPasswordService _passwordService;
         private readonly IEmailService _emailService;
         private readonly ITokenService _tokenService;
-        private readonly ITokenRepository _tokenRepository;
-
-        public CreateUserHandler(IUserRepository userRepository, IPasswordService passwordService, IEmailService emailService, ITokenService tokenService, ITokenRepository tokenRepository)
+        private readonly ILogger<CreateUserHandler> _logger;
+        public CreateUserHandler(IUserRepository userRepository, IPasswordService passwordService, IEmailService emailService, ITokenService tokenService,ILogger<CreateUserHandler> logger)
         {
             _userRepository= userRepository;
             _passwordService = passwordService;
             _emailService= emailService;
             _tokenService= tokenService;
-            _tokenRepository= tokenRepository;
+            _logger= logger;
         }
         public async Task<Guid> Handle(CreateUserCommand command, CancellationToken ct)
         {
@@ -68,7 +68,7 @@ namespace Application.Features.Users.Handlers
             <p>Si no solicitaste este correo, podés ignorarlo.</p>
             """;
             await _emailService.SendEmailAsync(user.Email, subject, htmlBody, ct);
-
+            _logger.LogInformation("Usuario creado correctamente. Identificador del usuario: {UserId}",user.Id);
             return user.Uid;
         }
     }

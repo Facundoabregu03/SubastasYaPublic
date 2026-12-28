@@ -4,6 +4,7 @@ using Application.Features.Wallets.Handlers;
 using Application.Interfaces;
 using Domain.Constants;
 using Domain.Entities;
+using Microsoft.Extensions.Logging;
 using Moq;
 
 namespace SubastasYa.UnitTest.Wallets.DepositMoneyTest
@@ -13,13 +14,13 @@ namespace SubastasYa.UnitTest.Wallets.DepositMoneyTest
         private readonly Mock<ICurrentUserService> _currentUserServiceMock = new Mock<ICurrentUserService>();
         private readonly Mock<IWalletRepository> _walletRepositoryMock = new Mock<IWalletRepository>();
         private readonly Mock<IUserRepository> _userRepositoryMock = new Mock<IUserRepository>();
-
+        private readonly Mock<ILogger<DepositMoneyHandler>> _loggerMock = new Mock<ILogger<DepositMoneyHandler>>();
         private readonly DepositMoneyHandler _handler;
         private readonly DepositMoneyCommand _command = new DepositMoneyCommand(100m);
         public DepositMoneyTestHandler()
         {
             _handler = new DepositMoneyHandler(_walletRepositoryMock.Object, _currentUserServiceMock.Object,
-                 _userRepositoryMock.Object);
+                 _userRepositoryMock.Object, _loggerMock.Object);
         }
         [Fact]
         public async Task Handle_UserUnauthorized_ThrowUnauthorizedException()

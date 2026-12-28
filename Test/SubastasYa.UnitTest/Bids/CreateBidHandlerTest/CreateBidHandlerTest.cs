@@ -1,6 +1,7 @@
 ﻿using Application.Features.Bids.Commands;
 using Application.Features.Bids.Handlers;
 using Application.Interfaces;
+using Microsoft.Extensions.Logging;
 using Moq;
 
 namespace SubastasYa.UnitTest.Bids.CreateBidHandlerTest
@@ -15,13 +16,16 @@ namespace SubastasYa.UnitTest.Bids.CreateBidHandlerTest
         private readonly Mock<IAuditService> _auditServiceMock = new Mock<IAuditService>();
         private readonly Mock<INotifierRealTime> _notifierRealTimeMock = new Mock<INotifierRealTime>();
         private readonly Mock<INotificationService> _notificationServiceMock = new Mock<INotificationService>();
+        private readonly Mock<ILogger<CreateBidHandler>> _mockLogger= new Mock<ILogger<CreateBidHandler>>();
+
 
         private readonly CreateBidHandler _handler;
         private readonly CreateBidCommand _command = new CreateBidCommand(AuctionId: 1, Amount: 12000);
         public CreateBidHandlerTest()
         {
             _handler = new CreateBidHandler(_bidRepositoryMock.Object, _currentUserServiceMock.Object, _auctionsRepositoryMock.Object,
-                 _userRepositoryMock.Object, _walletRepositoryMock.Object, _auditServiceMock.Object, _notifierRealTimeMock.Object, _notificationServiceMock.Object);
+                 _userRepositoryMock.Object, _walletRepositoryMock.Object, _auditServiceMock.Object, _notifierRealTimeMock.Object,
+                  _notificationServiceMock.Object, _mockLogger.Object);
         }
  
     }

@@ -89,6 +89,15 @@ builder.Services.AddHealthChecks().AddDbContextCheck<AppDbContext>(name: "databa
 builder.Services.AddEmailServices(useBrevo: !builder.Environment.IsDevelopment());
 var app = builder.Build();
 
+app.Lifetime.ApplicationStarted.Register (() =>
+{
+   app.Logger.LogInformation("Aplicacion iniciada correctamente"); 
+});
+app.Lifetime.ApplicationStopped.Register(() =>
+{
+   app.Logger.LogInformation("Aplicacion iniciando proceso de apagado"); 
+});
+
 app.MapHealthChecks("/health/live", new HealthCheckOptions
 {
     Predicate =_ => false

@@ -2,6 +2,7 @@
 using Application.Features.Notifications.Commands;
 using Application.Interfaces;
 using MediatR;
+using Microsoft.Extensions.Logging;
 
 namespace Application.Features.Notifications.Handlers
 {
@@ -10,11 +11,13 @@ namespace Application.Features.Notifications.Handlers
         private readonly INotificationRepository _notificactionsRepository;
         private readonly ICurrentUserService _currentUserService;
         private readonly IUserRepository _userRepository;
-        public MarkNotificationHandler(INotificationRepository notificactionsRepository, ICurrentUserService currentUserService, IUserRepository userRepository)
+        private readonly ILogger<MarkNotificationHandler> _logger;
+        public MarkNotificationHandler(INotificationRepository notificactionsRepository, ICurrentUserService currentUserService, IUserRepository userRepository, ILogger<MarkNotificationHandler> logger)
         {
             _notificactionsRepository = notificactionsRepository;
             _currentUserService = currentUserService;
             _userRepository=userRepository;
+            _logger=logger;
         }
         public async Task Handle(MarkNotificationCommand command, CancellationToken ct)
         {
@@ -30,6 +33,7 @@ namespace Application.Features.Notifications.Handlers
             if(notification.IsRead) return;
 
             await _notificactionsRepository.MarkNotificationAsReadAsync(notification.Id, user.Id, ct);
+            _logger.LogInformation("Se marco la notificacion como leida. Identificador de usuario: {UserId}. Identificador de nootificacion; {NotificationId}", user.Id, notification.Id);
         }
     }
 }

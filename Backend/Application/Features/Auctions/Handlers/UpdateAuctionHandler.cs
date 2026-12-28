@@ -3,6 +3,7 @@ using Application.Features.Auctions.Commands;
 using Application.Interfaces;
 using Domain.Constants;
 using MediatR;
+using Microsoft.Extensions.Logging;
 
 
 namespace Application.Features.Auctions.Handlers
@@ -12,14 +13,17 @@ namespace Application.Features.Auctions.Handlers
         private readonly IAuctionsRepository _auctionRepository;
         private readonly IUserRepository _userRepository;
         private readonly ICurrentUserService _currentUserService;
-        public UpdateAuctionHandler(IAuctionsRepository auctionsRepository, IUserRepository userRepository, ICurrentUserService currentUserService)
+        private readonly ILogger<UpdateAuctionHandler> _logger;
+        public UpdateAuctionHandler(IAuctionsRepository auctionsRepository, IUserRepository userRepository, ICurrentUserService currentUserService, ILogger<UpdateAuctionHandler> logger)
         {
             _auctionRepository=auctionsRepository;
             _currentUserService=currentUserService;
             _userRepository=userRepository;
+            _logger= logger;
         }
         public async Task<int> Handle(UpdateAuctionCommand command, CancellationToken ct)
         {
+            var now = DateTime.UtcNow;
             var uid = _currentUserService.Uid;
             if (uid == null) { throw new UnauthorizedException("Usuario no esta autorizado"); }
 
@@ -38,10 +42,11 @@ namespace Application.Features.Auctions.Handlers
             auction.MinimumIncrement = command.MinimumIncrement ?? auction.MinimumIncrement;
             auction.StartDate =command.StartDate ?? auction.StartDate;
             auction.FinishDate = command.FinishDate?? auction.FinishDate;
-            auction.Status = DateTime.UtcNow >= auction.StartDate ? StatusAuction.Active : StatusAuction.Schedule;
-            auction.CurrentPrice= auction.CurrentLeaderId == null ? auction.BasePrice : auction.CurrentPrice;
+            auction.Status = now >= auction.StartDate ? StatusAuction.Active : StatusAuction.Schedule;
+            auction.CurrentPrice= auction.BasePrice;
 
             var result = await _auctionRepository.UpdateAsync(auction, ct);
+            _logger.LogInformation("Subasta modificada correctamente. identificador de subasta: {Auctionid}. Identificador del vendedor: {SellerId}. Fecha de modificacion: {UpdatedAt}", auction.Id, user.Id, now);
             return result;
         }
     }

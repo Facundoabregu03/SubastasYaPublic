@@ -3,6 +3,7 @@ using Application.Features.Users.Commands;
 using Application.Interfaces;
 using Domain.Constants;
 using MediatR;
+using Microsoft.Extensions.Logging;
 
 namespace Application.Features.Users.Handlers
 {
@@ -13,20 +14,22 @@ namespace Application.Features.Users.Handlers
         private readonly IUserRepository _userRepository;
         private readonly IEmailService _emailService;
         private readonly IPasswordService _passwordService;
-
+        private readonly ILogger<ResetPasswordHandler> _logger;
 
         public ResetPasswordHandler(ITokenService tokenService, ITokenRepository tokenRepository,
-         IUserRepository userRepository, IEmailService emailService, IPasswordService passwordService) 
+         IUserRepository userRepository, IEmailService emailService, IPasswordService passwordService, ILogger<ResetPasswordHandler> logger) 
         {
             _tokenService = tokenService;
             _tokenRepository = tokenRepository;
             _userRepository = userRepository;
             _emailService = emailService;
             _passwordService = passwordService;
+            _logger=logger;
         }
 
         public async Task Handle(ResetPasswordCommand command, CancellationToken ct)
         {
+            var now = DateTime.UtcNow;
             if (string.IsNullOrWhiteSpace(command.Token)) throw new ValidationException("Token", "Token invalido");
             var tokenHash = _tokenService.HashToken(command.Token);
             var token = await _tokenRepository.GetByHashAsync(tokenHash, ct);
@@ -40,7 +43,7 @@ namespace Application.Features.Users.Handlers
             user.PasswordHash = hash;
             user.PasswordSalt = salt;
 
-            token.DateUse = DateTime.UtcNow;
+            token.DateUse = now;
 
             await _userRepository.ResetPasswordAsync(user, token, ct);
 
@@ -51,6 +54,7 @@ namespace Application.Features.Users.Handlers
             <p>Si no solicitaste este correo, podés ignorarlo.</p>
             """;
             await _emailService.SendEmailAsync(user.Email, subject, htmlBody, ct);
+            _logger.LogInformation("Reseteo de contraseña realizada correctamente. Identificador de usuario: {UserId}. Fecha de reseteo: {ResetAt}", user.Id, now);
 
         }
     }
