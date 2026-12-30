@@ -17,16 +17,15 @@ namespace SubastasYa.Services.Wallet
         }
         public async Task DepositAsync(decimal amount)
         {
-            Console.WriteLine($"BilleteraService: Iniciando deposito de {amount}.");
             var client = _httpClientFactory.CreateClient("Api");
             var response = await client.PostAsJsonAsync($"api/Wallet/deposit", new { Amount = amount });
             var content= await response.Content.ReadAsStringAsync();
-
             if (!response.IsSuccessStatusCode)
             {
                 throw new HttpRequestException(
                     $"Error al depositar ({(int)response.StatusCode}): {content}");
             }
+
         }
         public async Task<List<TransactionLedgerDto>> GetTransactionsAsync()
         {

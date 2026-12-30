@@ -8,10 +8,31 @@ using SubastasYa.Services.Bid;
 using SubastasYa.Services.Auction;
 using SubastasYa.Services.User;
 using SubastasYa.Services.Notifications;
+using OpenTelemetry.Resources;
+using OpenTelemetry.Trace;
+using OpenTelemetry.Exporter;
 
 var builder = WebApplication.CreateBuilder(args);
 
 // Add services to the container.
+builder.Services.AddOpenTelemetry()
+    .ConfigureResource(
+        resource =>
+        {
+            resource.AddService(
+                serviceName: "SubastasYa.Frontend",
+                serviceVersion: "1.0.0");
+        }).WithTracing(tracing =>
+        {
+            tracing
+                    .AddAspNetCoreInstrumentation()
+                    .AddHttpClientInstrumentation()
+                    .AddOtlpExporter(options =>
+            {
+                options.Endpoint= new Uri("http://otel-collector:4318/v1/traces");
+                options.Protocol= OtlpExportProtocol.HttpProtobuf;
+            });
+        });
 builder.Services.AddRazorComponents().AddInteractiveServerComponents();
 builder.Services.AddControllers();
 builder.Services.AddHttpContextAccessor();

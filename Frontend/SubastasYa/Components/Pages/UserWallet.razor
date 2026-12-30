@@ -102,11 +102,12 @@
 </MudContainer>
 @code {
     private decimal amount;
-    private WalletDto wallet = new WalletDto();
+    private WalletDto? wallet = new WalletDto();
     private bool loading;
     private List<TransactionLedgerDto> transactions = new List<TransactionLedgerDto>();
     private double[] Datos => new[] { (double)wallet.BalanceTotal, (double)wallet.BalanceHeld };
     private static readonly string[] tags = new string[] { "Disponible", "Retenido" };
+
 
     protected override async Task OnInitializedAsync()
     {
@@ -119,7 +120,6 @@
         loading = true;
         try
         {
-            Console.WriteLine($"Mi-billetera: Iniciando deposito de {amount}.");
             await WalletService.DepositAsync(amount);
             wallet = await WalletService.GetMeWalletAsync();
             transactions = await WalletService.GetTransactionsAsync();

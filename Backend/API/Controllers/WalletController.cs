@@ -4,6 +4,7 @@ using Application.Features.Wallets.Queries;
 using MediatR;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
+using System.Diagnostics;
 
 
 namespace API.Controllers
@@ -14,6 +15,7 @@ namespace API.Controllers
     public class WalletController : Controller
     {
         private readonly IMediator _mediator;
+
         public WalletController(IMediator mediator)
         {
             _mediator = mediator;
@@ -27,7 +29,6 @@ namespace API.Controllers
         [HttpPost("deposit")]
         public async Task<IActionResult> DepositMoney([FromBody] DepositMoneyCommand command, CancellationToken ct)
         {
-            Console.WriteLine($"BilleteraController: Iniciando deposito de {command.Amount}.");
             await _mediator.Send(command, ct);
             return Ok($"El dinero se deposito en la cuenta.");
         }
