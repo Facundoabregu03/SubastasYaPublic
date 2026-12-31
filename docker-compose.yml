@@ -107,7 +107,19 @@ services:
       - backend
     restart: unless-stopped
 
-
+  loki:
+    image: grafana/loki:3.5.0
+    container_name: subastasYa-loki
+    command:
+      - "-config.file=/etc/loki/loki.yaml"
+    volumes:
+      - ./Observability/loki/loki.yaml:/etc/loki/loki.yaml:ro
+      - loki_data:/loki
+    ports:
+      - "3100:3100"
+    networks:
+    - backend
+    restart: unless-stopped
 
   grafana:
     image: grafana/grafana:12.3.2
@@ -126,6 +138,7 @@ services:
     depends_on:
       - tempo
       - prometheus
+      - loki
     restart: unless-stopped
 
 
@@ -168,6 +181,7 @@ volumes:
   smtp4dev-data:
   tempo_data:
   prometheus_data:
+  loki_data:
   grafana_data:
 
 networks:

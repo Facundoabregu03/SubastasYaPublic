@@ -3,26 +3,37 @@ receivers:
     protocols:
       grpc:
         endpoint: 0.0.0.0:4317
+
       http:
         endpoint: 0.0.0.0:4318
 
 exporters:
   debug:
     verbosity: detailed
-  otlp_http/tempo:
+
+  otlphttp/tempo:
     endpoint: http://tempo:4318
     tls:
       insecure: true
+
   prometheus:
     endpoint: 0.0.0.0:8889
     namespace: subastasya
     send_timestamps: true
+    
+  otlphttp/loki:
+    endpoint: http://loki:3100/otlp
 
 service:
   pipelines:
     traces:
       receivers: [otlp]
-      exporters: [debug, otlp_http/tempo]
+      exporters: [debug, otlphttp/tempo]
+
     metrics:
       receivers: [otlp]
       exporters: [prometheus]
+      
+    logs:
+      receivers: [otlp]
+      exporters: [debug, otlphttp/loki]
