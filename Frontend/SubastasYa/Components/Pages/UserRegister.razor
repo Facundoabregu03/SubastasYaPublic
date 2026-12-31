@@ -139,7 +139,7 @@
             };
             var result = await UserService.AddAsync(newUser);
             Snackbar.Add($"Usuario creado con exito", Severity.Success);
-            NavigationManager.NavigateTo("/login");
+            NavigationManager.NavigateTo("/confirm-email");
         }
         catch (Exception ex)
         {

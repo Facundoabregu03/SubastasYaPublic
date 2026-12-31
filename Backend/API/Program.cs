@@ -15,7 +15,40 @@ using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.FileProviders;
 using Microsoft.IdentityModel.Tokens;
 using System.Text;
+using OpenTelemetry.Resources;
+using OpenTelemetry.Trace;
+using OpenTelemetry.Exporter;
+using OpenTelemetry.Metrics;
 var builder = WebApplication.CreateBuilder(args);
+builder.Services.AddOpenTelemetry()
+    .ConfigureResource(resource =>
+    {
+        resource.AddService(
+            serviceName: "SubastasYa.API",
+            serviceVersion: "1.0.0");
+    }).WithTracing(tracing =>
+    {
+        tracing.AddAspNetCoreInstrumentation()
+        .AddHttpClientInstrumentation()
+        .AddSqlClientInstrumentation()
+        .AddConsoleExporter()
+        .AddOtlpExporter(options =>
+        {
+            options.Endpoint = new Uri("http://otel-collector:4318/v1/traces");
+            options.Protocol= OtlpExportProtocol.HttpProtobuf;
+        });
+    }).WithMetrics(metrics =>
+    {
+        metrics.
+        AddAspNetCoreInstrumentation()
+        .AddHttpClientInstrumentation()
+        .AddRuntimeInstrumentation()
+        .AddOtlpExporter(options =>
+        {
+            options.Endpoint = new Uri("http://otel-collector:4318/v1/metrics");
+            options.Protocol= OtlpExportProtocol.HttpProtobuf;
+        });
+    });
 
 // Add services to the container.
 builder.Services.AddSignalR();
